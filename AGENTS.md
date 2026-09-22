@@ -52,6 +52,15 @@ asserts the right number of buttons appear with the right hrefs. It
 needs network access and takes longer than `bun test`; run it before
 calling any change to the content script or DOM logic done.
 
+**Gotcha:** Playwright's `page.goto(url, { waitUntil: "load" })` has
+been observed to hang indefinitely against developer.apple.com pages,
+even though the page itself renders and is fully usable — most likely
+a slow or blocked sub-resource that never fires the `load` event.
+`scripts/verify.mjs` uses `waitUntil: "domcontentloaded"` instead,
+which is reliable here. If you write another Playwright script against
+this site, use `domcontentloaded` (plus an explicit `waitForSelector`
+for whatever you actually need), not `load`.
+
 ## Manual testing in a real browser
 
 WXT dev mode (`bun run dev`) is the fastest loop: it opens a Chrome
