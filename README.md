@@ -47,6 +47,8 @@ and download the zip for your browser:
 
 - `*-chrome.zip` for Chrome, Edge, Brave, or any other Chromium browser.
 - `*-firefox.zip` for Firefox.
+- `*-safari-xcodeproj.zip` for Safari — an Xcode project, not a ready
+  app. See "Safari" below.
 
 Extract the zip into its own folder.
 
@@ -73,13 +75,19 @@ page after each restart or update. See `AGENTS.md` for how to keep
 it installed across restarts.
 
 **Safari (macOS only):**
+1. Download `*-safari-xcodeproj.zip` from the Releases page and
+   extract it.
+2. Open the project in Xcode.
+3. Set your own Apple Developer signing team.
+4. Build and run.
 
-Safari needs a build from source, converted through Xcode. See
-`AGENTS.md` for the steps.
+This project is not signed or notarized. Building a signed, runnable
+app is tracked in [issue #1](https://github.com/cr2007/apple-docs-alt-formats/issues/1) —
+open to contributors.
 
 ### Building from source
 
-Contributors and Safari users build from source instead. See
+Contributors build from source instead of downloading a release. See
 `AGENTS.md` for the full setup.
 
 ## Development
