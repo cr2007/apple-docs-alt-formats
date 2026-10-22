@@ -37,35 +37,18 @@ name, version, build info, and a link to this repo.
 
 ## Install
 
-This extension is not on any browser store yet. Build it yourself.
+This extension is not on any browser store yet. Download a release
+and load it manually.
 
-### 0. Install Bun
+### 1. Download
 
-This project uses [Bun](https://bun.sh), not Node, npm, yarn, or pnpm.
+Go to the [Releases page](https://github.com/cr2007/apple-docs-alt-formats/releases)
+and download the zip for your browser:
 
-```bash
-curl -fsSL https://bun.sh/install | bash   # macOS / Linux
-```
+- `*-chrome.zip` for Chrome, Edge, Brave, or any other Chromium browser.
+- `*-firefox.zip` for Firefox.
 
-Windows: see [bun.sh/docs/installation](https://bun.sh/docs/installation).
-
-Restart your terminal. Confirm the install:
-
-```bash
-bun --version
-```
-
-### 1. Build
-
-```bash
-git clone https://github.com/cr2007/apple-docs-alt-formats.git
-cd apple-docs-alt-formats
-bun install
-bun run build            # Chrome, Edge, Brave -> .output/chrome-mv3
-bun run build:firefox    # Firefox -> .output/firefox-mv2
-```
-
-Build only the browser you need.
+Extract the zip into its own folder.
 
 ### 2. Load it
 
@@ -73,36 +56,31 @@ Build only the browser you need.
 1. Open `chrome://extensions` (or `edge://extensions`, `brave://extensions`).
 2. Turn on **Developer mode**.
 3. Click **Load unpacked**.
-4. Select `.output/chrome-mv3`.
+4. Select the extracted folder.
 
-After a rebuild, click the reload icon on the extension's card. A
-rebuild alone does not update an installed extension.
+To update, download the new zip, extract it over the old folder, then
+click the reload icon on the extension's card.
 
 **Firefox:**
 1. Open `about:debugging#/runtime/this-firefox`. Not `about:addons`:
    that page only accepts a signed `.xpi`.
 2. Select **This Firefox**.
 3. Click **Load Temporary Add-on...**.
-4. Select `.output/firefox-mv2/manifest.json`.
+4. Select `manifest.json` inside the extracted folder.
 
 Firefox removes temporary add-ons on restart. Reload from the same
-page after each restart or rebuild. See `AGENTS.md` for how to keep
+page after each restart or update. See `AGENTS.md` for how to keep
 it installed across restarts.
 
 **Safari (macOS only):**
-```bash
-xcrun safari-web-extension-converter .output/chrome-mv3
-```
-Open the generated project in Xcode and run it from there.
 
-### Updating
+Safari needs a build from source, converted through Xcode. See
+`AGENTS.md` for the steps.
 
-```bash
-git pull
-bun install
-bun run build   # or build:firefox
-```
-Then reload the extension as above.
+### Building from source
+
+Contributors and Safari users build from source instead. See
+`AGENTS.md` for the full setup.
 
 ## Development
 
