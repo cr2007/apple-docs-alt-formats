@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { countCommentLines, isAllowedTsdoc } from "../scripts/comment-ratchet";
+import { countCommentLines, findComments, isAllowedTsdoc } from "../scripts/comment-ratchet";
 
 describe("isAllowedTsdoc", () => {
   test("allows a one-sentence summary with standard tags", () => {
@@ -66,6 +66,15 @@ describe("countCommentLines", () => {
       "        run: bun test # quick",
     ].join("\n");
     expect(countCommentLines(".github/workflows/a.yml", yaml)).toBe(2);
+  });
+
+  test("finds each comment with its start line", () => {
+    const text = "const a = 1;\n// why\n/** Adds one. */\nexport const add = (n: number) => n + 1;\n/*\n x\n*/\n";
+    expect(findComments("src/a.ts", text)).toEqual([
+      { line: 2, text: "// why" },
+      { line: 5, text: "/*\n x\n*/" },
+    ]);
+    expect(findComments(".github/workflows/a.yml", "on: push\n  # b\n")).toEqual([{ line: 2, text: "# b" }]);
   });
 
   test("counts CSS and HTML comments", () => {

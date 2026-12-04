@@ -27,6 +27,14 @@ const BLOCK_TAG = /(?<![\w{`])@\w+/;
 
 const lineCount = (text: string): number => text.split("\n").length;
 
+const lineAt = (text: string, offset: number): number => lineCount(text.slice(0, offset));
+
+/** A comment that ADR-0001 does not allow, with its 1-based start line. */
+export interface FoundComment {
+  line: number;
+  text: string;
+}
+
 /** Returns whether a TSDoc comment has a one-sentence summary and only allowed TSDoc tags. */
 export const isAllowedTsdoc = (comment: string): boolean => {
   const body = comment
@@ -74,8 +82,8 @@ const takesTsdoc = (node: ts.Node): boolean => {
   return exportedOrDeclared || isFunction;
 };
 
-/** Counts the comment lines in TypeScript or JavaScript source that ADR-0001 does not allow. */
-const countScriptComments = (path: string, text: string): number => {
+/** Finds the comments in TypeScript or JavaScript source that ADR-0001 does not allow. */
+const findScriptComments = (path: string, text: string): FoundComment[] => {
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
   const comments = new Map<number, ts.CommentRange>();
   const tsdocStarts = new Set<number>();
@@ -94,52 +102,59 @@ const countScriptComments = (path: string, text: string): number => {
   };
   visit(source);
 
-  let count = 0;
-  for (const range of comments.values()) {
+  const isAllowed = (range: ts.CommentRange): boolean => {
     const comment = text.slice(range.pos, range.end);
-    const allowed =
+    return (
       DIRECTIVE.test(comment) ||
-      (tsdocStarts.has(range.pos) && path.endsWith(".ts") && isAllowedTsdoc(comment));
-    if (!allowed) {
-      count += lineCount(comment);
-    }
-  }
-  return count;
+      (tsdocStarts.has(range.pos) && path.endsWith(".ts") && isAllowedTsdoc(comment))
+    );
+  };
+  return [...comments.values()]
+    .filter((range) => !isAllowed(range))
+    .sort((a, b) => a.pos - b.pos)
+    .map((range) => ({ line: lineAt(text, range.pos), text: text.slice(range.pos, range.end) }));
 };
 
-const countBlockComments = (text: string, pattern: RegExp): number =>
-  [...text.matchAll(pattern)].reduce((sum, match) => sum + lineCount(match[0]), 0);
+const findBlockComments = (text: string, pattern: RegExp): FoundComment[] =>
+  [...text.matchAll(pattern)].map((match) => ({ line: lineAt(text, match.index), text: match[0] }));
 
 /**
- * Counts the comment lines in one file that ADR-0001 does not allow.
+ * Finds the comments in one file that ADR-0001 does not allow.
  *
  * @param path - The repository-relative path, which selects the comment syntax.
  * @param text - The file content.
- * @returns The number of comment lines, or `0` for a file type without comments.
+ * @returns Each comment with its start line, or an empty list for a file type without comments.
  */
-export const countCommentLines = (path: string, text: string): number => {
+export const findComments = (path: string, text: string): FoundComment[] => {
   if (/\.(ts|mts|js|mjs)$/.test(path)) {
-    return countScriptComments(path, text);
+    return findScriptComments(path, text);
   }
   if (/\.css$/.test(path)) {
-    return countBlockComments(text, /\/\*[\s\S]*?\*\//g);
+    return findBlockComments(text, /\/\*[\s\S]*?\*\//g);
   }
   if (/\.(html|svg)$/.test(path)) {
-    return countBlockComments(text, /<!--[\s\S]*?-->/g);
+    return findBlockComments(text, /<!--[\s\S]*?-->/g);
   }
   if (/\.ya?ml$/.test(path) || path.startsWith(".githooks/")) {
-    return text.split("\n").filter((line, index) => {
-      if (index === 0 && line.startsWith("#!")) {
-        return false;
-      }
-      const unquoted = line.replace(/"[^"]*"|'[^']*'/g, "");
-      return /(^|\s)#/.test(unquoted) && !PINNED_ACTION.test(line);
-    }).length;
+    return text
+      .split("\n")
+      .map((line, index) => ({ line: index + 1, text: line.trim() }))
+      .filter(({ line, text: content }) => {
+        if (line === 1 && content.startsWith("#!")) {
+          return false;
+        }
+        const unquoted = content.replace(/"[^"]*"|'[^']*'/g, "");
+        return /(^|\s)#/.test(unquoted) && !PINNED_ACTION.test(content);
+      });
   }
-  return 0;
+  return [];
 };
 
-/** Compares the comment line count of each file in scope with the baseline, and lowers the baseline with `--update`. */
+/** Counts the comment lines in one file that ADR-0001 does not allow. */
+export const countCommentLines = (path: string, text: string): number =>
+  findComments(path, text).reduce((sum, comment) => sum + lineCount(comment.text), 0);
+
+/** Compares the comment line count of each file in scope with the baseline, lists each comment with `--list`, and lowers the baseline with `--update`. */
 const main = async (): Promise<void> => {
   const files = (await $`git ls-files`.text())
     .split("\n")
@@ -147,10 +162,17 @@ const main = async (): Promise<void> => {
 
   const actual: Record<string, number> = {};
   for (const path of files) {
-    const count = countCommentLines(path, await Bun.file(path).text());
+    const found = findComments(path, await Bun.file(path).text());
+    if (process.argv.includes("--list")) {
+      found.forEach(({ line, text }) => console.log(`${path}:${line}: ${text.split("\n")[0]}`));
+    }
+    const count = found.reduce((sum, comment) => sum + lineCount(comment.text), 0);
     if (count > 0) {
       actual[path] = count;
     }
+  }
+  if (process.argv.includes("--list")) {
+    return;
   }
 
   const baselineFile = Bun.file(BASELINE_FILE);
@@ -172,7 +194,7 @@ const main = async (): Promise<void> => {
 
   if (raised.length > 0) {
     console.error(
-      "Comments are not allowed (see docs/adr/0001-comment-policy.md). Remove them:"
+      "Comments are not allowed (see docs/adr/0001-comment-policy.md). Run `bun run lint:comments --list` to see each one, then remove them:"
     );
     raised.forEach((line) => console.error(`  ${line}`));
     process.exit(1);

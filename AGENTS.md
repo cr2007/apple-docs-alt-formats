@@ -47,6 +47,7 @@ bun run build:firefox   # production build -> .output/firefox-mv2
 bun test          # unit tests (test/*.test.ts)
 bun run compile   # tsc --noEmit, strict type check
 bun run lint:comments   # comment ratchet, see docs/adr/0001
+                        # (--list: each comment with file:line)
 bun run audit:deps      # bun audit, with the ignored advisories from
                         # docs/adr/0003
 
