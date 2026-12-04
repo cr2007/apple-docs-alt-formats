@@ -127,6 +127,9 @@ scripts/
   verify.mjs           Live-site verification (see `bun run verify` above).
   generate-icons.mjs   Renders assets/icon.svg to every PNG size the
                         manifest needs.
+docs/adr/
+  NNNN-*.md   Architecture decision records (MADR 4). The reasons
+              behind the code live here, not in comments.
 ```
 
 Each `src/` module has one responsibility and no dependency on the
@@ -149,13 +152,16 @@ unit test.
 - Before a button is shown, its computed URL is checked with `urlExists`
   (a live network request). A button never renders as a broken link.
 
-See `src/url-transform.ts` for the exact implementation and TSDoc.
+See `src/url-transform.ts` for the implementation and
+`test/url-transform.test.ts` for each rule as a test.
 
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every push and every pull request:
 `bun test`, `bun run compile`, and a build for each browser target. No
-secrets needed, nothing is published.
+secrets needed, nothing is published. It does not run `bun run verify`:
+that check needs network access to a third-party site and is slower.
+Only the release workflows run it.
 
 ## Releasing a new version
 
@@ -185,10 +191,9 @@ the other.
    inside a signed (and, for public distribution, notarized) app,
    which needs an Apple Developer Program account this project does
    not have. Someone with Xcode still opens the project, sets their
-   own signing team, and builds it. The converter's non-interactive
-   flags are not officially documented by Apple; if this job ever
-   fails, run `xcrun safari-web-extension-converter --help` on a real
-   Mac and fix the flags in the workflow.
+   own signing team, and builds it. Apple documents the tool and its
+   flags in "Packaging a web extension for Safari"
+   (developer.apple.com/documentation/safariservices).
 
 ### `.github/workflows/release-stores.yml` — scaffolded, not active yet
 
@@ -197,14 +202,14 @@ Add-ons in parallel, each gated behind the `release` GitHub
 Environment (repo Settings -> Environments -> `release` -> Required
 reviewers), so a human approves before anything reaches a real store.
 
-This workflow is not live yet: each job's actual "Submit to ..." step,
-and its `environment: release` line, are commented out in the file. To
-turn a store on:
+This workflow is not live yet: each publish job only builds its zip.
+The "Submit to ..." steps and the `environment: release` lines are not
+in the file yet. To turn a store on:
 1. Create a developer account and API credentials for that store.
 2. Add its secrets (table below) in repo Settings -> Secrets and
    variables -> Actions.
-3. Uncomment that job's `environment: release` line and its "Submit
-   to ..." step.
+3. Add that job's `environment: release` line and its "Submit to ..."
+   step (`wxt submit`, see the link below).
 4. Create the `release` Environment with required reviewers, if not
    already done.
 
@@ -242,15 +247,15 @@ for turning that into a real signed app.
 - No emoji, no em dash, anywhere in shipped code, UI copy, or commit
   messages. (Planning docs under `docs/superpowers/` predate this rule
   and are left as a historical record, not touched retroactively.)
-- Write comments and commit messages in Simplified Technical English
+- Write commit messages, ADRs and docs in Simplified Technical English
   (ASD-STE100): short sentences, one idea per sentence, plain words,
   active voice.
-- Every exported function gets a TSDoc comment explaining what it does
-  and why, not just its parameters. Where a function's body has more
-  than one logical stage, each stage gets a `Step N` (or `Step N.M` for
-  a helper that is itself one step of a caller) inline comment, so both
-  the type signature and the control flow are visible on hover in an
-  IDE.
+- No code comments, except a one-sentence TSDoc summary (plus TSDoc
+  tags such as `@param`, `@returns`, `@see`) on functions and types. A
+  reason goes in an ADR under `docs/adr/`, a rule goes in a test name,
+  a known weakness goes in a GitHub issue. See
+  `docs/adr/0001-comment-policy.md` for the scope, the exceptions, and
+  how to remove an existing comment.
 - Commit messages follow Conventional Commits (`feat:`, `fix:`, `test:`,
   `chore:`, `docs:`), with a subject line and a short body explaining
   why, wrapped at 72 characters. No co-author trailer.

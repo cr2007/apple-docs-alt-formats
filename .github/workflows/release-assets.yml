@@ -1,37 +1,5 @@
 name: Release assets
 
-# Triggered by pushing a tag like v1.2.3. Builds the extension and
-# publishes downloadable packages as a GitHub Release, for anyone who
-# wants it without a browser store: grab the package for their browser
-# from the Release page and load it.
-#
-# Runs independently of .github/workflows/release-stores.yml (the
-# store-submission workflow). A release exists here regardless of
-# whether store publishing is set up, succeeds, or is still pending
-# approval.
-#
-# 1. verify: the full pre-publish gate. Unit tests, type check, both
-#    browser builds, and a live check of the Chromium build against
-#    real Apple Developer pages. Nothing below runs unless this passes.
-# 2. release-assets: builds the real zips (bun run zip / zip:firefox)
-#    and creates the GitHub Release with them attached, plus an
-#    auto-generated changelog.
-# 3. release-safari-project: on a macOS runner (Xcode is only
-#    available there), converts the built extension into a Safari
-#    Xcode project (xcrun safari-web-extension-converter) and attaches
-#    it to the same release as a zip. This is the project only, not a
-#    signed runnable app: Safari extensions must ship inside a signed,
-#    and for public distribution notarized, app, which needs an Apple
-#    Developer Program account this project does not have yet. Someone
-#    with Xcode still has to open the project, set their own signing
-#    team, and build it. Track turning this into a real signed build
-#    as a separate piece of work (see the repo's issues).
-#
-# Edge reuses the same Chromium build as Chrome, so the live check in
-# verify covers both. Firefox only gets a build check here, not a live
-# browser check: Playwright cannot load an unpacked Firefox extension
-# the way it loads a Chromium one with --load-extension.
-
 on:
   push:
     tags:
@@ -125,14 +93,6 @@ jobs:
 
       - run: bun run build
 
-      # safari-web-extension-converter has no official documented
-      # flag reference; these flags are corroborated by multiple
-      # third-party write-ups, not Apple's own docs, and this job has
-      # never run on a real macOS runner. `< /dev/null` and the
-      # timeout above are a hedge: if an unexpected prompt appears,
-      # the step fails fast on EOF instead of hanging the job. If this
-      # fails, run `xcrun safari-web-extension-converter --help` on an
-      # actual Mac to get the real flag set and update this step.
       - name: Convert to a Safari Xcode project
         run: |
           xcrun safari-web-extension-converter .output/chrome-mv3 \

@@ -1,11 +1,5 @@
 name: CI
 
-# Runs on every push and every pull request. This is the fast feedback
-# loop: unit tests, a strict type check, and a build for each browser
-# target. It does not run the live-site check (that needs network
-# access to a third party site and takes longer) or publish anything.
-# See release.yml for the full pre-publish gate.
-
 on:
   push:
   pull_request:
