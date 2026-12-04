@@ -1,4 +1,3 @@
-const SOURCE_URL = "https://github.com/cr2007/apple-docs-alt-formats";
 const AUTHOR = "CSK";
 
 /**
@@ -21,7 +20,7 @@ function renderPopup(): void {
   setText("author", AUTHOR);
   const link = document.getElementById("source-link");
   if (link instanceof HTMLAnchorElement) {
-    link.href = SOURCE_URL;
+    link.href = manifest.homepage_url ?? "#";
   }
 }
 
