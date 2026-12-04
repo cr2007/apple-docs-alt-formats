@@ -4,6 +4,11 @@ const DIRECT_MARKDOWN_PREFIX = "/documentation/";
 
 const REWRITE_PREFIXES = ["/documentation/", "/tutorials/", "/design/"];
 
+/** Returns whether a pathname is already an alternate, under `/tutorials/data` or a `/documentation` Markdown file. */
+const isAlternate = (pathname: string): boolean =>
+  pathname.startsWith(DATA_PATH_PREFIX) ||
+  (pathname.startsWith(DIRECT_MARKDOWN_PREFIX) && pathname.endsWith(".md"));
+
 /** Removes one trailing slash from a pathname, except from the root path `/`. */
 const stripTrailingSlash = (pathname: string): string =>
   pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
@@ -24,7 +29,7 @@ const isSupportedSection = (pathname: string): boolean =>
  */
 export function getMarkdownUrl(rawPathname: string): string | null {
   const pathname = stripTrailingSlash(rawPathname);
-  if (pathname.startsWith(DATA_PATH_PREFIX)) {
+  if (isAlternate(pathname)) {
     return null;
   }
 
@@ -46,7 +51,7 @@ export function getMarkdownUrl(rawPathname: string): string | null {
  */
 export function getJsonUrl(rawPathname: string): string | null {
   const pathname = stripTrailingSlash(rawPathname);
-  if (pathname.startsWith(DATA_PATH_PREFIX)) {
+  if (isAlternate(pathname)) {
     return null;
   }
 
