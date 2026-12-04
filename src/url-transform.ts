@@ -2,7 +2,7 @@ const DATA_PATH_PREFIX = "/tutorials/data/";
 
 const DIRECT_MARKDOWN_PREFIXES = ["/documentation/", "/design/"];
 
-const REWRITE_PREFIXES = ["/documentation/", "/tutorials/", "/design/"];
+const SUPPORTED_SECTIONS = ["/documentation/", "/tutorials/", "/design/"];
 
 /** Returns whether Apple serves the Markdown of a pathname at the same path with `.md` appended. */
 const hasDirectMarkdown = (pathname: string): boolean =>
@@ -16,13 +16,9 @@ const isAlternate = (pathname: string): boolean =>
 const stripTrailingSlash = (pathname: string): string =>
   pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
 
-/** Builds the `/tutorials/data` alternate path for a pathname. */
-const toDataPath = (pathname: string, extension: "md" | "json"): string =>
-  `/tutorials/data${pathname}.${extension}`;
-
 /** Returns whether a pathname is in a section that has Markdown and JSON alternates. */
 const isSupportedSection = (pathname: string): boolean =>
-  REWRITE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  SUPPORTED_SECTIONS.some((prefix) => pathname.startsWith(prefix));
 
 /**
  * Returns the path of the Markdown alternate of an Apple Developer page.
@@ -41,7 +37,7 @@ export function getMarkdownUrl(rawPathname: string): string | null {
   }
 
   if (isSupportedSection(pathname)) {
-    return toDataPath(pathname, "md");
+    return `/tutorials/data${pathname}.md`;
   }
   return null;
 }
@@ -61,5 +57,5 @@ export function getJsonUrl(rawPathname: string): string | null {
   if (!isSupportedSection(pathname)) {
     return null;
   }
-  return toDataPath(pathname, "json");
+  return `/tutorials/data${pathname}.json`;
 }
