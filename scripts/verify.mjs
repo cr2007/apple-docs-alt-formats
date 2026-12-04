@@ -82,6 +82,46 @@ for (const colorScheme of ["light", "dark"]) {
     await page.close();
   }
 
+  if (colorScheme === "light") {
+    const page = await context.newPage();
+    let checks = 0;
+    page.on("request", (request) => {
+      if (request.method() === "HEAD" || request.headers()["range"]) {
+        checks++;
+      }
+    });
+    await page.goto("https://developer.apple.com/documentation/swiftui/view", {
+      waitUntil: "domcontentloaded",
+      timeout: 30000,
+    });
+
+    for (let step = 0; step <= 3; step++) {
+      if (step > 0) {
+        await page.locator('#app-main a[href^="/documentation/swiftui/"]').nth(step * 3).click();
+      }
+      const ok = await page
+        .waitForFunction(
+          () =>
+            document.querySelector(".adde-button-row a")?.getAttribute("href") ===
+            `${location.pathname}.md`,
+          null,
+          { timeout: 15000 }
+        )
+        .then(() => true, () => false);
+      await page.waitForTimeout(3000);
+      const pathname = new URL(page.url()).pathname;
+      const pass = ok && checks === 2;
+      console.log(
+        `[in-page navigation ${step}] ${pathname}: row matches the page: ${ok}, existence checks: ${checks} (expected 2). ${pass ? "PASS" : "FAIL"}`
+      );
+      if (!pass) {
+        failed = true;
+      }
+      checks = 0;
+    }
+    await page.close();
+  }
+
   await context.close();
 }
 
