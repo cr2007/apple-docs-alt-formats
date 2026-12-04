@@ -51,7 +51,7 @@ describe("URL invariants", () => {
         const markdown = getMarkdownUrl(path);
         const json = getJsonUrl(path);
         if (markdown !== null) {
-          expect(markdown).toMatch(/^\/(documentation|tutorials\/data)\/.+\.md$/);
+          expect(markdown).toMatch(/^\/(documentation|design|tutorials\/data)\/.+\.md$/);
         }
         if (json !== null) {
           expect(json).toMatch(/^\/tutorials\/data\/.+\.json$/);

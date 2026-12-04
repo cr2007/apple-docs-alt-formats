@@ -1,13 +1,16 @@
 const DATA_PATH_PREFIX = "/tutorials/data/";
 
-const DIRECT_MARKDOWN_PREFIX = "/documentation/";
+const DIRECT_MARKDOWN_PREFIXES = ["/documentation/", "/design/"];
 
 const REWRITE_PREFIXES = ["/documentation/", "/tutorials/", "/design/"];
 
-/** Returns whether a pathname is already an alternate, under `/tutorials/data` or a `/documentation` Markdown file. */
+/** Returns whether Apple serves the Markdown of a pathname at the same path with `.md` appended. */
+const hasDirectMarkdown = (pathname: string): boolean =>
+  DIRECT_MARKDOWN_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+
+/** Returns whether a pathname is already an alternate: under `/tutorials/data`, or a direct Markdown file. */
 const isAlternate = (pathname: string): boolean =>
-  pathname.startsWith(DATA_PATH_PREFIX) ||
-  (pathname.startsWith(DIRECT_MARKDOWN_PREFIX) && pathname.endsWith(".md"));
+  pathname.startsWith(DATA_PATH_PREFIX) || (hasDirectMarkdown(pathname) && pathname.endsWith(".md"));
 
 /** Removes one trailing slash from a pathname, except from the root path `/`. */
 const stripTrailingSlash = (pathname: string): string =>
@@ -33,7 +36,7 @@ export function getMarkdownUrl(rawPathname: string): string | null {
     return null;
   }
 
-  if (pathname.startsWith(DIRECT_MARKDOWN_PREFIX)) {
+  if (hasDirectMarkdown(pathname)) {
     return `${pathname}.md`;
   }
 

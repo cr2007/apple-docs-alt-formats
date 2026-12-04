@@ -152,12 +152,14 @@ unit test.
 
 ## The URL rules, briefly
 
-- `/documentation/*` pages: Markdown lives at the same path with `.md`
-  appended. JSON is rewritten under `/tutorials/data`.
-- `/tutorials/*` and `/design/*` pages: both Markdown and JSON are
-  rewritten under `/tutorials/data`.
-- A path already under `/tutorials/data` (i.e. already an alternate) has
-  no further alternate of its own.
+- `/documentation/*` and `/design/*` pages: Markdown lives at the same
+  path with `.md` appended. JSON is rewritten under `/tutorials/data`.
+  (`/tutorials/data/design/*.md` only redirects to the direct path.)
+- `/tutorials/*` pages: both Markdown and JSON are rewritten under
+  `/tutorials/data`. A tutorial of DocC kind `article` has no Markdown,
+  so it shows only the JSON button.
+- A path already under `/tutorials/data`, or a direct `.md` file (i.e.
+  already an alternate), has no further alternate of its own.
 - A trailing slash on the page path is stripped before building the
   alternate URL; Apple serves both `/design/foo` and `/design/foo/` as
   the same page.

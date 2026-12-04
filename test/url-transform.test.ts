@@ -14,9 +14,9 @@ describe("getMarkdownUrl", () => {
     );
   });
 
-  test("prefixes tutorials/data for design paths", () => {
+  test("appends .md for design paths", () => {
     expect(getMarkdownUrl("/design/human-interface-guidelines/buttons")).toBe(
-      "/tutorials/data/design/human-interface-guidelines/buttons.md"
+      "/design/human-interface-guidelines/buttons.md"
     );
   });
 
@@ -37,8 +37,8 @@ describe("getMarkdownUrl", () => {
   });
 
   test("strips a trailing slash before adding the tutorials/data prefix", () => {
-    expect(getMarkdownUrl("/design/human-interface-guidelines/")).toBe(
-      "/tutorials/data/design/human-interface-guidelines.md"
+    expect(getMarkdownUrl("/tutorials/swiftui/")).toBe(
+      "/tutorials/data/tutorials/swiftui.md"
     );
   });
 
