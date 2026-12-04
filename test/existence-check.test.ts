@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { urlExists } from "../src/existence-check";
 
+const realFetch = globalThis.fetch;
+
 describe("urlExists", () => {
   afterEach(() => {
-    // @ts-expect-error test stub cleanup
-    delete globalThis.fetch;
+    globalThis.fetch = realFetch;
   });
 
   test("returns true when HEAD responds ok", async () => {
