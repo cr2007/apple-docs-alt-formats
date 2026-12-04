@@ -170,62 +170,55 @@ Only the release workflows run it.
 3. Tag the commit `vX.Y.Z`, matching `package.json` exactly, and push
    the tag: `git push origin vX.Y.Z`.
 
-Pushing a version tag runs two independent workflows. Neither blocks
-the other.
-
-### `.github/workflows/release-assets.yml` — always active
+Pushing a version tag runs `.github/workflows/release.yml`. Its jobs:
 
 1. **verify**: confirms the tag matches `package.json`'s version, then
-   runs the full suite: unit tests, type check, both browser builds, and
-   a live check of the Chromium build against real Apple Developer
-   pages (`bun run verify`). Nothing below this runs unless it passes.
-2. **release-assets**: builds the real zips (`bun run zip`, `bun run
-   zip:firefox`) and creates a GitHub Release with them attached, plus
-   an auto-generated changelog. This is the plain-download path: grab
-   the zip for your browser from the Release page, unzip it, load it
-   unpacked (see the README).
-3. **release-safari-project**: on a macOS runner, converts the build
-   into a Safari Xcode project (`xcrun safari-web-extension-converter`)
-   and attaches it to the same release as a zip. This is the project
-   only, not a signed runnable app — Safari extensions must ship
-   inside a signed (and, for public distribution, notarized) app,
-   which needs an Apple Developer Program account this project does
-   not have. Someone with Xcode still opens the project, sets their
-   own signing team, and builds it. Apple documents the tool and its
-   flags in "Packaging a web extension for Safari"
+   runs the full suite: unit tests, type check, both browser builds,
+   and a live check of the Chromium build against real Apple Developer
+   pages (`bun run verify`). No other job runs unless it passes.
+2. **release-assets**: builds the zips (`bun run zip`, `bun run
+   zip:firefox`) and creates the GitHub Release for the tag with them
+   attached, plus an auto-generated changelog. This is the
+   plain-download path: get the zip for your browser from the Release
+   page, unzip it, load it unpacked (see the README).
+3. **release-safari-project**: on a macOS runner, packages the build
+   as a Safari Xcode project (`xcrun safari-web-extension-packager`,
+   or `safari-web-extension-converter` on an older Xcode) with the
+   extension files copied in, and attaches it to the same release.
+   This is a project, not a signed app: a Safari extension must ship
+   inside a signed app, which needs an Apple Developer Program
+   account. Someone with Xcode opens the project, sets their own
+   signing team, and builds it. Apple documents the tool and its flags
+   in "Packaging a web extension for Safari"
    (developer.apple.com/documentation/safariservices).
+4. **publish-chrome**, **publish-edge**, **publish-firefox**: after
+   the release exists, each submits the same build to its store with
+   `wxt submit`. Each job runs only when its repository variable is
+   `true`; otherwise GitHub shows it as skipped.
 
-### `.github/workflows/release-stores.yml` — scaffolded, not active yet
+To turn a store on:
 
-Publishes to the Chrome Web Store, Microsoft Edge Add-ons, and Firefox
-Add-ons in parallel, each gated behind the `release` GitHub
-Environment (repo Settings -> Environments -> `release` -> Required
-reviewers), so a human approves before anything reaches a real store.
-
-This workflow is not live yet: each publish job only builds its zip.
-The "Submit to ..." steps and the `environment: release` lines are not
-in the file yet. To turn a store on:
 1. Create a developer account and API credentials for that store.
 2. Add its secrets (table below) in repo Settings -> Secrets and
-   variables -> Actions.
-3. Add that job's `environment: release` line and its "Submit to ..."
-   step (`wxt submit`, see the link below).
-4. Create the `release` Environment with required reviewers, if not
-   already done.
+   variables -> Actions -> Secrets.
+3. Create the `release` Environment (Settings -> Environments) with
+   required reviewers, so a person approves each store submission.
+4. Set its variable (table below) to `true` in Settings -> Secrets and
+   variables -> Actions -> Variables.
 
-**Secrets each store needs** (`wxt submit` underneath; see
-[wxt.dev/guide/essentials/publishing](https://wxt.dev/guide/essentials/publishing.html)):
+See [wxt.dev/guide/essentials/publishing](https://wxt.dev/guide/essentials/publishing.html)
+for how to get each credential.
 
-| Store | Secrets |
-|---|---|
-| Chrome Web Store | `CHROME_EXTENSION_ID`, `CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL`, `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY` |
-| Microsoft Edge Add-ons | `EDGE_PRODUCT_ID`, `EDGE_CLIENT_ID`, `EDGE_API_KEY` |
-| Firefox Add-ons (AMO) | `FIREFOX_EXTENSION_ID`, `FIREFOX_JWT_ISSUER`, `FIREFOX_JWT_SECRET` |
+| Store | Variable | Secrets |
+|---|---|---|
+| Chrome Web Store | `PUBLISH_CHROME` | `CHROME_EXTENSION_ID`, `CHROME_PUBLISHER_ID`, `CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL`, `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY` |
+| Microsoft Edge Add-ons | `PUBLISH_EDGE` | `EDGE_PRODUCT_ID`, `EDGE_CLIENT_ID`, `EDGE_API_KEY` |
+| Firefox Add-ons (AMO) | `PUBLISH_FIREFOX` | `FIREFOX_EXTENSION_ID`, `FIREFOX_JWT_ISSUER`, `FIREFOX_JWT_SECRET` |
 
 A plain git hook (`.githooks/pre-push`, no framework, wired up
 automatically by `bun install` via the `postinstall` script) refuses to
 push a version tag that does not match `package.json`, as an earlier,
-local version of the same check both workflows run.
+local version of the same check that `verify` runs.
 
 **Known limitation:** the live check in `verify` uses real Chromium,
 which covers Chrome and, since Edge is Chromium-based and reuses the
