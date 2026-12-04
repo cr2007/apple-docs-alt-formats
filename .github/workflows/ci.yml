@@ -23,6 +23,9 @@ jobs:
       - name: Type check
         run: bun run compile
 
+      - name: Comment ratchet
+        run: bun run lint:comments
+
   build:
     name: Build (${{ matrix.target.browser }})
     runs-on: ubuntu-latest

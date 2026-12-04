@@ -160,6 +160,13 @@ count to a committed baseline file and fails when:
 Thus the baseline can only go down, and it always shows the real
 count.
 
+The check is `bun run lint:comments` (`scripts/comment-ratchet.ts`),
+and `ci.yml` runs it. The baseline is `comment-baseline.json`. A file
+with no comments is not in it, and no file means an empty baseline.
+`bun run lint:comments --update` lowers the baseline; it never raises
+it. The TSDoc tag list in the script comes from `StandardTags.ts` in
+microsoft/tsdoc, without `@remarks` and `@privateRemarks`.
+
 ## Pros and Cons of the Options
 
 ### 1. Keep the current rule

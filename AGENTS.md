@@ -39,6 +39,7 @@ bun run build:firefox   # production build -> .output/firefox-mv2
 
 bun test          # unit tests (test/*.test.ts)
 bun run compile   # tsc --noEmit, strict type check
+bun run lint:comments   # comment ratchet, see docs/adr/0001
 
 bun run verify   # build, then load the real extension in real
                  # Chromium and check it against live Apple pages
@@ -124,6 +125,8 @@ assets/
   icon.svg   Source of truth for the extension icon. Edit this, then
              run `bun run generate-icons` to regenerate public/icon/.
 scripts/
+  comment-ratchet.ts   Counts comments that ADR-0001 does not allow
+                        and compares them to comment-baseline.json.
   verify.mjs           Live-site verification (see `bun run verify` above).
   generate-icons.mjs   Renders assets/icon.svg to every PNG size the
                         manifest needs.
@@ -158,7 +161,8 @@ See `src/url-transform.ts` for the implementation and
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every push and every pull request:
-`bun test`, `bun run compile`, and a build for each browser target. No
+`bun test`, `bun run compile`, `bun run lint:comments`, and a build for
+each browser target. No
 secrets needed, nothing is published. It does not run `bun run verify`:
 that check needs network access to a third-party site and is slower.
 Only the release workflows run it.
