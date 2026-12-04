@@ -23,6 +23,7 @@ export default defineContentScript({
     const observer = new MutationObserver(() => {
       void refresh();
     });
+    const watch = () => observer.observe(document.body, { childList: true, subtree: true });
 
     /** Checks which alternates of the current page exist, then mounts or removes the button row. */
     async function refresh() {
@@ -32,6 +33,9 @@ export default defineContentScript({
       const jsonPath = getJsonUrl(location.pathname);
       if (location.pathname !== checkedPath) {
         checkedPath = location.pathname;
+        observer.disconnect();
+        removeButtonRow(document);
+        watch();
         existence = Promise.all([
           markdownPath
             ? urlExists(new URL(markdownPath, location.origin).toString())
@@ -60,10 +64,10 @@ export default defineContentScript({
         );
         mountButtonRow(document, row);
       }
-      observer.observe(document.body, { childList: true, subtree: true });
+      watch();
     }
 
     void refresh();
-    observer.observe(document.body, { childList: true, subtree: true });
+    watch();
   },
 });

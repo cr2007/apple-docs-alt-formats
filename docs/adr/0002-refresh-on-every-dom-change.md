@@ -29,7 +29,7 @@ How does the row stay correct after an in-page navigation?
 Chosen option: 2, because one mechanism handles both a URL change and
 a heading that renders late.
 
-Three guards are necessary, because a refresh is asynchronous, writes
+Four guards are necessary, because a refresh is asynchronous, writes
 to the DOM that it watches, and runs many times for one page:
 
 - **Generation counter.** Each refresh takes a number. After its two
@@ -44,6 +44,11 @@ to the DOM that it watches, and runs many times for one page:
   checks only when `location.pathname` is different from the path of
   the last check. Other refreshes reuse that result. Without this,
   each DOM change sent two requests again.
+- **Clear on a new path.** When `location.pathname` changes, a refresh
+  removes the row before it starts the new checks. Without this, the
+  row of the previous page stays visible until the new checks resolve,
+  when DocC keeps `#app-main`. A click in that time opens the wrong
+  page's alternate. A property test found this.
 
 The observer watches `document.body` and not `#app-main`, because DocC
 replaces `#app-main` on each navigation. In swift-docc-render,
@@ -72,7 +77,11 @@ each new path. An observer on the old element sees no more changes.
 through three in-page navigations and fails if the row does not match
 the new page or if a page sends more than two existence checks. Before
 the path guard, that check failed with 8 to 14 checks for each page.
-No unit test covers the guards yet.
+`test/invariants.test.ts` covers the guards in happy-dom. It resolves
+the existence checks in a random order, between and after random
+in-page navigations, and checks after each step that there is at most
+one row, that a row is never empty, and that each link belongs to the
+current page.
 
 ## More Information
 
