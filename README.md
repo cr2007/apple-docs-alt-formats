@@ -47,8 +47,9 @@ and download the zip for your browser:
 
 - `*-chrome.zip` for Chrome, Edge, Brave, or any other Chromium browser.
 - `*-firefox.zip` for Firefox.
-- `*-safari-xcodeproj.zip` for Safari — an Xcode project, not a ready
-  app. See "Safari" below.
+- `*-chrome.zip` also works for a quick test in Safari 18.4 or later.
+- `*-safari-xcodeproj.zip` for Safari through Xcode: an Xcode project,
+  not a ready app. See "Safari" below.
 
 Extract the zip into its own folder.
 
@@ -75,14 +76,29 @@ page after each restart or update. See `AGENTS.md` for how to keep
 it installed across restarts.
 
 **Safari (macOS only):**
-1. Download `*-safari-xcodeproj.zip` from the Releases page and
-   extract it.
-2. Open the project in Xcode.
-3. Set your own Apple Developer signing team.
-4. Build and run.
 
-This project is not signed or notarized. Building a signed, runnable
-app is tracked in [issue #1](https://github.com/cr2007/apple-docs-alt-formats/issues/1) —
+First, let Safari run an unsigned extension:
+1. Choose Safari > Settings > Advanced, and turn on **Show features for
+   web developers**.
+2. In Safari > Settings > Developer, turn on **Allow unsigned
+   extensions**. Safari turns this off each time it quits.
+
+Then use one of these two ways:
+
+- **Quick test, Safari 18.4 or later, no Xcode.** In Safari > Settings >
+  Developer, click **Add Temporary Extension...**, then select the
+  extracted `*-chrome.zip` folder. Safari removes it after 24 hours or
+  when it quits.
+- **Through Xcode.** Extract `*-safari-xcodeproj.zip` and open the
+  `.xcodeproj` file in Xcode. Select the macOS scheme, then choose
+  **Product > Run**. In Safari > Settings > Extensions, turn on **Apple
+  Docs Alt Formats**. Without an Apple Developer Program team, the
+  extension shows only while "Allow unsigned extensions" is on.
+
+Neither way has been tested on a Mac by this project yet. Apple's
+steps: [Running your Safari web extension](https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension).
+A signed app that stays installed is tracked in
+[issue #1](https://github.com/cr2007/apple-docs-alt-formats/issues/1),
 open to contributors.
 
 ### Building from source
