@@ -205,11 +205,13 @@ Pushing a version tag runs `.github/workflows/release.yml`. Its jobs:
    Apple Developer pages (`bun run verify`). No other job runs unless it
    passes.
 2. **release-assets**: builds the zips (`bun run zip`, `bun run
-   zip:firefox`) and creates the GitHub Release for the tag (`gh
-   release create`, the only step with the write token) with them
-   attached, plus an auto-generated changelog. This is the
-   plain-download path: get the zip for your browser from the Release
-   page, unzip it, load it unpacked (see the README).
+   zip:firefox`) and creates the GitHub Release for the tag with `gh
+   release create`, the only step with the write token. The release
+   notes start with `.github/release-notes.md` (install steps for each
+   browser), then the generated changelog. Keep that file in step with
+   the README's install section. This is the plain-download path: get
+   the zip for your browser from the Release page, unzip it, load it
+   unpacked.
 3. **release-safari-project**: on a macOS runner, packages the build
    as a Safari Xcode project (`xcrun safari-web-extension-packager`,
    or `safari-web-extension-converter` on an older Xcode) with the

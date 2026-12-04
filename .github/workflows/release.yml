@@ -84,7 +84,7 @@ jobs:
         run: bun run zip:firefox
 
       - name: Create release with generated changelog
-        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes .output/*-chrome.zip .output/*-firefox.zip
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file .github/release-notes.md --generate-notes .output/*-chrome.zip .output/*-firefox.zip
         env:
           GH_TOKEN: ${{ github.token }}
 
