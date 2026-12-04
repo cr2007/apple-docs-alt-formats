@@ -18,7 +18,7 @@ export default defineContentScript({
   main() {
     let generation = 0;
     let checkedPath = "";
-    let existence: Promise<[boolean, boolean]> = Promise.resolve([false, false]);
+    let existence: Promise<[boolean, boolean]>;
 
     const observer = new MutationObserver(() => {
       void refresh();
@@ -47,20 +47,19 @@ export default defineContentScript({
         return;
       }
 
-      observer.disconnect();
-      if (!markdownOk && !jsonOk) {
-        removeButtonRow(document);
-      } else {
-        const row = buildButtonRow({
-          markdownUrl: markdownOk ? markdownPath : null,
-          jsonUrl: jsonOk ? jsonPath : null,
-        });
-        mountButtonRow(document, row);
+      if (markdownOk || jsonOk) {
+        observer.disconnect();
+        mountButtonRow(
+          document,
+          buildButtonRow({
+            markdownUrl: markdownOk ? markdownPath : null,
+            jsonUrl: jsonOk ? jsonPath : null,
+          })
+        );
+        watch();
       }
-      watch();
     }
 
     void refresh();
-    watch();
   },
 });
