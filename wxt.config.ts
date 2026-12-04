@@ -1,6 +1,5 @@
 import { defineConfig } from "wxt";
 
-// See https://wxt.dev/api/config.html
 export default defineConfig({
   manifest: {
     name: "Apple Docs Alt Formats",
@@ -10,9 +9,6 @@ export default defineConfig({
   },
   vite: () => ({
     define: {
-      // Baked in at build time, so the popup can show exactly when
-      // this specific build was produced. See types.d.ts for the
-      // matching ambient declaration.
       __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
     },
   }),

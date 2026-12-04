@@ -1,16 +1,3 @@
-/**
- * Renders assets/icon.svg to every PNG size the manifest needs
- * (16, 32, 48, 96, 128) and writes them into public/icon/, replacing
- * WXT's default icons.
- *
- * Step 1: launch headless Chromium (already a dev dependency via
- * Playwright, so this needs no extra tooling).
- * Step 2: for each size, load the SVG scaled to exactly that many
- * pixels and screenshot it with a transparent background.
- * Step 3: write each PNG to public/icon/<size>.png.
- *
- * Run with `bun run generate-icons` after editing assets/icon.svg.
- */
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
 import path from "node:path";
