@@ -115,7 +115,8 @@ an Xcode project, then build and run that from Xcode.
 ```
 entrypoints/
   apple-devdocs.content.ts   Content script entry. Wires the modules
-                              below together; no logic of its own.
+                              below together and refreshes the row
+                              after each in-page navigation (ADR-0002).
   popup/                      Toolbar popup: name, version, build info,
                                author, link to source. No shared logic
                                with the content script.
@@ -129,7 +130,11 @@ src/
   styles.css            Button row styling, measured against the live
                          page, light and dark.
 test/
-  *.test.ts   One file per src/ module. Run with `bun test`.
+  *.test.ts            Unit and property tests. Run with `bun test`.
+  past-bugs.test.ts    One regression test for each past fix commit.
+  invariants.test.ts   Property tests for the URL and DOM invariants.
+  content-harness.ts   happy-dom setup that runs the real content
+                        script in a test.
 assets/
   icon.svg   Source of truth for the extension icon. Edit this, then
              run `bun run generate-icons` to regenerate public/icon/.
@@ -147,8 +152,8 @@ docs/adr/
 Each `src/` module has one responsibility and no dependency on the
 others. `entrypoints/apple-devdocs.content.ts` is the only file that
 imports across all three; that is deliberate, it is the integration
-point and is verified end to end by `scripts/verify.mjs` rather than a
-unit test.
+point. `test/invariants.test.ts` runs it in happy-dom, and
+`scripts/verify.mjs` runs it end to end on live pages.
 
 ## The URL rules, briefly
 
