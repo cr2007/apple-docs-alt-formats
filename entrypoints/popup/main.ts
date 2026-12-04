@@ -1,5 +1,3 @@
-const AUTHOR = "CSK";
-
 /**
  * Fills the popup with the extension's name, version, build target,
  * build time, author and source link.
@@ -17,7 +15,7 @@ function renderPopup(): void {
   );
   setText("build-time", new Date(__BUILD_TIME__).toLocaleString());
 
-  setText("author", AUTHOR);
+  setText("author", __AUTHOR__);
   const link = document.getElementById("source-link");
   if (link instanceof HTMLAnchorElement) {
     link.href = manifest.homepage_url ?? "#";
