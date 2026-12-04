@@ -93,15 +93,19 @@ jobs:
 
       - run: bun run build
 
-      - name: Convert to a Safari Xcode project
+      - name: Package as a Safari Xcode project (packager, or converter on older Xcode)
         run: |
-          xcrun safari-web-extension-converter .output/chrome-mv3 \
+          TOOL=safari-web-extension-packager
+          xcrun --find "$TOOL" > /dev/null 2>&1 || TOOL=safari-web-extension-converter
+          xcrun "$TOOL" .output/chrome-mv3 \
             --project-location .output/safari \
             --app-name "Apple Docs Alt Formats" \
             --bundle-identifier com.cr2007.apple-docs-alt-formats \
             --swift \
+            --copy-resources \
             --no-open \
-            --force < /dev/null
+            --no-prompt \
+            --force
 
       - name: Zip the Xcode project
         run: |
