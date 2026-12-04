@@ -56,6 +56,18 @@ describe("countCommentLines", () => {
     expect(countCommentLines(".githooks/pre-push", "#!/bin/sh\n# a\nexit 0\n")).toBe(1);
   });
 
+  test("counts trailing YAML comments but not a SHA pin version or a shell parameter expansion", () => {
+    const sha = "0123456789abcdef0123456789abcdef01234567";
+    const yaml = [
+      `      - uses: actions/checkout@${sha} # v7.0.1`,
+      "      - uses: actions/checkout@v7 # floating",
+      '        run: echo "${GITHUB_REF_NAME#v}"',
+      '        run: echo "Issue #1"',
+      "        run: bun test # quick",
+    ].join("\n");
+    expect(countCommentLines(".github/workflows/a.yml", yaml)).toBe(2);
+  });
+
   test("counts CSS and HTML comments", () => {
     expect(countCommentLines("src/a.css", "/* a\n b */\na {}\n")).toBe(2);
     expect(countCommentLines("x/a.html", "<!-- a -->\n<p></p>\n")).toBe(1);

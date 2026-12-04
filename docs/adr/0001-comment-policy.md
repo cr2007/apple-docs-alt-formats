@@ -87,6 +87,9 @@ These comments are allowed:
    - It does not use `@remarks` or `@privateRemarks`. Their text is a
      reason or a weakness, and those have a different home (see
      below). Use `@see` to link to the ADR that has the reason.
+5. The version after an action that is pinned to a commit SHA in a
+   workflow: `uses: owner/repo@<40-character SHA> # vX.Y.Z`. Reviewers
+   and update bots read the version from it (see ADR-0003).
 
 No other comment is allowed.
 

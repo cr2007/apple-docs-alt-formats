@@ -19,6 +19,8 @@ const TSDOC_TAGS = new Set(
 
 const DIRECTIVE = /^\/\/\s*@ts-expect-error\b|^\/\/\/\s*<reference\s/;
 
+const PINNED_ACTION = /^\s*(-\s+)?uses:\s+[\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/;
+
 const lineCount = (text: string): number => text.split("\n").length;
 
 /** Returns whether a TSDoc comment has a one-sentence summary and only allowed TSDoc tags. */
@@ -123,8 +125,11 @@ export const countCommentLines = (path: string, text: string): number => {
   }
   if (/\.ya?ml$/.test(path) || path.startsWith(".githooks/")) {
     return text.split("\n").filter((line, index) => {
-      const trimmed = line.trim();
-      return trimmed.startsWith("#") && !(index === 0 && trimmed.startsWith("#!"));
+      if (index === 0 && line.startsWith("#!")) {
+        return false;
+      }
+      const unquoted = line.replace(/"[^"]*"|'[^']*'/g, "");
+      return /(^|\s)#/.test(unquoted) && !PINNED_ACTION.test(line);
     }).length;
   }
   return 0;
