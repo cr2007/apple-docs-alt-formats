@@ -17,7 +17,8 @@ date: 2026-12-04
 - Two comments are already false. `.github/workflows/ci.yml` and
   `.githooks/pre-push` refer to `release.yml`. That file was split into
   `release-assets.yml` and `release-stores.yml`, and no check found
-  the old references.
+  the old references. (Later, commit cc6dce5 merged the two back into
+  `release.yml`; see ADR-0003.)
 - Some comments explain why a weak implementation is acceptable, for
   example the "hedge" on the Safari converter flags in
   `release-assets.yml`. The comment hides the problem instead of
@@ -118,7 +119,7 @@ The full comment is removed in all cases.
 | Tautology | Delete the comment. |
 | Stale | Delete the comment. |
 | Excuse | Delete the comment. File a GitHub issue that gives the evidence and the better implementation. |
-| Decision Record | Delete the comment. Write an ADR in `docs/adr/`, unless `AGENTS.md` or `README.md` already records the same decision. If the decision is a rule the code must keep, add a test whose name states the rule. |
+| Decision Record | Delete the comment. Write an ADR in `docs/adr/`, unless `AGENTS.md`, `README.md` or an existing ADR already records the same decision. If the decision is a rule the code must keep, add a test whose name states the rule. |
 
 ### Where the information goes instead
 
