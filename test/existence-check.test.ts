@@ -20,18 +20,18 @@ describe("urlExists", () => {
 
   test("falls back to a ranged GET when HEAD is not allowed", async () => {
     let headCalled = false;
-    let getCalled = false;
+    let getRange: string | undefined;
     globalThis.fetch = mock(async (_url: string, init?: RequestInit) => {
       if (init?.method === "HEAD") {
         headCalled = true;
         return new Response(null, { status: 405 });
       }
-      getCalled = true;
+      getRange = new Headers(init?.headers).get("Range") ?? undefined;
       return new Response(null, { status: 206 });
     }) as unknown as typeof fetch;
     expect(await urlExists("https://example.com/page.json")).toBe(true);
     expect(headCalled).toBe(true);
-    expect(getCalled).toBe(true);
+    expect(getRange).toBe("bytes=0-0");
   });
 
   test("returns false when both requests fail", async () => {

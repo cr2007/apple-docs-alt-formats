@@ -21,6 +21,12 @@ const docPath = fc
   .array(fc.stringMatching(/^[a-z0-9-]{1,8}$/), { minLength: 1, maxLength: 3 })
   .map((segments) => `/documentation/${segments.join("/")}`);
 
+const pagePath = fc.oneof(
+  { arbitrary: docPath, weight: 3 },
+  docPath.map((path) => `${path}.md`),
+  docPath.map((path) => `/tutorials/data${path}.json`)
+);
+
 describe("URL invariants", () => {
   test("an alternate path has no alternate of its own", () => {
     fc.assert(
@@ -99,7 +105,7 @@ describe("DOM invariants", () => {
 
     await fc.assert(
       fc.asyncProperty(
-        fc.array(fc.tuple(docPath, fc.boolean(), fc.boolean()), { minLength: 1, maxLength: 4 }),
+        fc.array(fc.tuple(pagePath, fc.boolean(), fc.boolean()), { minLength: 1, maxLength: 4 }),
         fc.infiniteStream(fc.nat()),
         fc.boolean(),
         async (navigations, picks, replaceAppMain) => {
@@ -151,13 +157,33 @@ describe("DOM invariants", () => {
 
           const [lastPath, markdownOk, jsonOk] = navigations.at(-1)!;
           const hrefs = [...document.querySelectorAll(".adde-button-row a")].map((a) => a.getAttribute("href"));
-          expect(hrefs).toEqual([
-            ...(markdownOk ? [getMarkdownUrl(lastPath)] : []),
-            ...(jsonOk ? [getJsonUrl(lastPath)] : []),
-          ]);
+          const markdown = getMarkdownUrl(lastPath);
+          const json = getJsonUrl(lastPath);
+          expect(hrefs).toEqual([...(markdownOk && markdown ? [markdown] : []), ...(jsonOk && json ? [json] : [])]);
         }
       ),
       { numRuns: 60 }
     );
+  });
+
+  test("a page sends its two existence checks once, however often the DOM changes", async () => {
+    const requested: string[] = [];
+    globalThis.fetch = (async (input: string | URL) => {
+      requested.push(String(input));
+      return new Response(null, { status: 200 });
+    }) as typeof fetch;
+
+    await startContentScript();
+    await settle();
+    requested.length = 0;
+    setUrl("https://developer.apple.com/documentation/swiftui/view");
+    for (let change = 0; change < 5; change++) {
+      document.querySelector(".documentation-hero__content")!.append(document.createElement("p"));
+      await settle();
+    }
+    expect(requested).toEqual([
+      "https://developer.apple.com/documentation/swiftui/view.md",
+      "https://developer.apple.com/tutorials/data/documentation/swiftui/view.json",
+    ]);
   });
 });

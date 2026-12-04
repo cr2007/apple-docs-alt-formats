@@ -59,6 +59,9 @@ describe("buildButtonRow", () => {
     const links = row.querySelectorAll("a");
     expect(links).toHaveLength(2);
     expect(links[0]?.getAttribute("href")).toBe("/a.md");
+    expect(links[0]?.className).toBe("adde-button");
+    expect(links[0]?.target).toBe("_blank");
+    expect(links[0]?.rel).toBe("noopener");
     expect(links[0]?.textContent).toBe("Markdown");
     expect(links[1]?.getAttribute("href")).toBe("/a.json");
     expect(links[1]?.textContent).toBe("JSON");
