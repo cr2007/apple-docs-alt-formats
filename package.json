@@ -8,6 +8,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "dev": "bunx --bun wxt",
     "dev:firefox": "bunx --bun wxt -b firefox",
@@ -23,6 +24,7 @@
     "verify": "bun run build && bun scripts/verify.mjs",
     "generate-icons": "bun scripts/generate-icons.mjs"
   },
+  "trustedDependencies": [],
   "devDependencies": {
     "@happy-dom/global-registrator": "^21.0.4",
     "@types/bun": "^1.4.5",
