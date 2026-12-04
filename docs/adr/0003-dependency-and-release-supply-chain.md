@@ -139,6 +139,8 @@ removed). Each difference in the shipped files needs an explanation.
 Applies to: `package.json`, `bun.lock`, `bunfig.toml`,
 `.github/workflows/`, `.github/dependabot.yml`.
 
-TypeScript stays on 5.9.3. TypeScript 7.0.2 removes the classic
-compiler API from the main entry point, and `scripts/comment-ratchet.ts`
-needs it.
+TypeScript is on 6.0.3, the last release with the classic compiler
+API. TypeScript 7.0.2 removes that API from the main entry point (it
+is only under `typescript/unstable/*`), and `scripts/comment-ratchet.ts`
+needs it. Move to TypeScript 7 when it has a stable API, and port the
+ratchet then.
