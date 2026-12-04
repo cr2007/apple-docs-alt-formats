@@ -35,6 +35,9 @@ jobs:
       - name: Comment ratchet
         run: bun run lint:comments
 
+      - name: Dependency audit
+        run: bun run audit:deps
+
   build:
     name: Build (${{ matrix.target.browser }})
     runs-on: ubuntu-latest

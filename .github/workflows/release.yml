@@ -38,6 +38,9 @@ jobs:
             exit 1
           fi
 
+      - name: Dependency audit
+        run: bun run audit:deps
+
       - name: Unit tests
         run: bun test
 
