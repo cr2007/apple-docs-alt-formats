@@ -28,6 +28,13 @@ bun install          # install dependencies
 bunx --bun <tool>     # run a tool through bun's runtime
 ```
 
+The Bun version is pinned in `package.json` (`packageManager`), and CI
+reads it from there. No dependency may run an install script
+(`trustedDependencies: []`), and `bunfig.toml` blocks a newly resolved
+version that is younger than 7 days. See
+`docs/adr/0003-dependency-and-release-supply-chain.md` for the reasons
+and for how to take an urgent fix.
+
 ## Common commands
 
 ```bash
@@ -40,6 +47,8 @@ bun run build:firefox   # production build -> .output/firefox-mv2
 bun test          # unit tests (test/*.test.ts)
 bun run compile   # tsc --noEmit, strict type check
 bun run lint:comments   # comment ratchet, see docs/adr/0001
+bun run audit:deps      # bun audit, with the ignored advisories from
+                        # docs/adr/0003
 
 bun run verify   # build, then load the real extension in real
                  # Chromium and check it against live Apple pages
@@ -161,11 +170,17 @@ See `src/url-transform.ts` for the implementation and
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every push and every pull request:
-`bun test`, `bun run compile`, `bun run lint:comments`, and a build for
-each browser target. No
-secrets needed, nothing is published. It does not run `bun run verify`:
-that check needs network access to a third-party site and is slower.
-Only the release workflows run it.
+`bun test`, `bun run compile`, `bun run lint:comments`,
+`bun run audit:deps`, and a build for each browser target. No secrets
+needed, nothing is published. It does not run `bun run verify`: that
+check needs network access to a third-party site and is slower. Only
+the release workflow runs it.
+
+Both workflows pin each action to a commit SHA, give the token only
+`contents: read` by default, and do not keep the token in `.git/config`.
+`.github/dependabot.yml` proposes weekly updates for Bun packages and
+actions. Run `uvx zizmor --offline .github/` after a change to a
+workflow; it must report no findings.
 
 ## Releasing a new version
 
@@ -177,11 +192,13 @@ Only the release workflows run it.
 Pushing a version tag runs `.github/workflows/release.yml`. Its jobs:
 
 1. **verify**: confirms the tag matches `package.json`'s version, then
-   runs the full suite: unit tests, type check, both browser builds,
-   and a live check of the Chromium build against real Apple Developer
-   pages (`bun run verify`). No other job runs unless it passes.
+   runs the full suite: dependency audit, unit tests, type check, both
+   browser builds, and a live check of the Chromium build against real
+   Apple Developer pages (`bun run verify`). No other job runs unless it
+   passes.
 2. **release-assets**: builds the zips (`bun run zip`, `bun run
-   zip:firefox`) and creates the GitHub Release for the tag with them
+   zip:firefox`) and creates the GitHub Release for the tag (`gh
+   release create`, the only step with the write token) with them
    attached, plus an auto-generated changelog. This is the
    plain-download path: get the zip for your browser from the Release
    page, unzip it, load it unpacked (see the README).
