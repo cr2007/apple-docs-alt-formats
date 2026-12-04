@@ -21,6 +21,10 @@ const DIRECTIVE = /^\/\/\s*@ts-expect-error\b|^\/\/\/\s*<reference\s/;
 
 const PINNED_ACTION = /^\s*(-\s+)?uses:\s+[\w.-]+\/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/;
 
+const ANY_TAG = /(?<![\w`])@\w+/g;
+
+const BLOCK_TAG = /(?<![\w{`])@\w+/;
+
 const lineCount = (text: string): number => text.split("\n").length;
 
 /** Returns whether a TSDoc comment has a one-sentence summary and only allowed TSDoc tags. */
@@ -30,12 +34,12 @@ export const isAllowedTsdoc = (comment: string): boolean => {
     .split("\n")
     .map((line) => line.replace(/^\s*\*?\s?/, ""))
     .join("\n");
-  const tags = [...body.matchAll(/(?<![\w`])@\w+/g)].map((match) => match[0]);
+  const tags = [...body.matchAll(ANY_TAG)].map((match) => match[0]);
   if (!tags.every((tag) => TSDOC_TAGS.has(tag))) {
     return false;
   }
   const summary = body
-    .split(/(?<![\w{`])@\w+/)[0]!
+    .split(BLOCK_TAG)[0]!
     .replace(/`[^`]*`/g, "code")
     .trim();
   const sentences = summary.split(/[.!?](?:\s|$)/).filter((part) => part.trim());
