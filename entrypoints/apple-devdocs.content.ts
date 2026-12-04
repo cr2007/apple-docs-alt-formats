@@ -17,6 +17,8 @@ export default defineContentScript({
   ],
   main() {
     let generation = 0;
+    let checkedPath = "";
+    let existence: Promise<[boolean, boolean]> = Promise.resolve([false, false]);
 
     const observer = new MutationObserver(() => {
       void refresh();
@@ -28,14 +30,18 @@ export default defineContentScript({
 
       const markdownPath = getMarkdownUrl(location.pathname);
       const jsonPath = getJsonUrl(location.pathname);
-      const [markdownOk, jsonOk] = await Promise.all([
-        markdownPath
-          ? urlExists(new URL(markdownPath, location.origin).toString())
-          : Promise.resolve(false),
-        jsonPath
-          ? urlExists(new URL(jsonPath, location.origin).toString())
-          : Promise.resolve(false),
-      ]);
+      if (location.pathname !== checkedPath) {
+        checkedPath = location.pathname;
+        existence = Promise.all([
+          markdownPath
+            ? urlExists(new URL(markdownPath, location.origin).toString())
+            : false,
+          jsonPath
+            ? urlExists(new URL(jsonPath, location.origin).toString())
+            : false,
+        ]);
+      }
+      const [markdownOk, jsonOk] = await existence;
 
       if (currentGeneration !== generation) {
         return;

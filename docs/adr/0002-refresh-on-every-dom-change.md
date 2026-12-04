@@ -29,8 +29,8 @@ How does the row stay correct after an in-page navigation?
 Chosen option: 2, because one mechanism handles both a URL change and
 a heading that renders late.
 
-Two guards are necessary, because a refresh is asynchronous and writes
-to the DOM that it watches:
+Three guards are necessary, because a refresh is asynchronous, writes
+to the DOM that it watches, and runs many times for one page:
 
 - **Generation counter.** Each refresh takes a number. After its two
   existence checks, a refresh writes to the DOM only if no newer
@@ -40,6 +40,10 @@ to the DOM that it watches:
   mounts or removes the row, and connects it again after. Without
   this, the write causes a mutation, the mutation causes a refresh,
   and the loop does not stop.
+- **One check for each path.** A refresh sends the two existence
+  checks only when `location.pathname` is different from the path of
+  the last check. Other refreshes reuse that result. Without this,
+  each DOM change sent two requests again.
 
 The observer watches `document.body` and not `#app-main`, because DocC
 replaces `#app-main` on each navigation. In swift-docc-render,
@@ -51,14 +55,24 @@ each new path. An observer on the old element sees no more changes.
 ### Consequences
 
 - Good, because the row is correct after in-page navigation.
-- Bad, because each DOM change anywhere in the body starts a refresh,
-  and each refresh sends up to two network requests. The cost is not
-  measured yet.
+- Good, because the network cost is two requests for each page.
+  Measured on developer.apple.com (2026-12-04), from the first load and
+  then three in-page navigations: 26, 10, 10 and 8 checks before this
+  guard; 2, 2, 2 and 2 after.
+- Neutral: each DOM change still runs a refresh, which only writes the
+  row again. The same run measured 33 body mutation callbacks on the
+  first load and 5 to 7 for each navigation.
+- Bad, because a check that fails from a network error stays cached
+  for that path. The buttons come back after the next navigation or a
+  reload.
 
 ### Confirmation
 
-`bun run verify` loads real pages and checks the row. No unit test
-covers the two guards yet.
+`bun run verify` loads real pages and checks the row. It also clicks
+through three in-page navigations and fails if the row does not match
+the new page or if a page sends more than two existence checks. Before
+the path guard, that check failed with 8 to 14 checks for each page.
+No unit test covers the guards yet.
 
 ## More Information
 
