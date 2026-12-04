@@ -37,12 +37,8 @@ export default defineContentScript({
         removeButtonRow(document);
         watch();
         existence = Promise.all([
-          markdownPath
-            ? urlExists(new URL(markdownPath, location.origin).toString())
-            : false,
-          jsonPath
-            ? urlExists(new URL(jsonPath, location.origin).toString())
-            : false,
+          markdownPath ? urlExists(location.origin + markdownPath) : false,
+          jsonPath ? urlExists(location.origin + jsonPath) : false,
         ]);
       }
       const [markdownOk, jsonOk] = await existence;
@@ -55,13 +51,10 @@ export default defineContentScript({
       if (!markdownOk && !jsonOk) {
         removeButtonRow(document);
       } else {
-        const row = buildButtonRow(
-          {
-            markdownUrl: markdownOk ? markdownPath : null,
-            jsonUrl: jsonOk ? jsonPath : null,
-          },
-          document
-        );
+        const row = buildButtonRow({
+          markdownUrl: markdownOk ? markdownPath : null,
+          jsonUrl: jsonOk ? jsonPath : null,
+        });
         mountButtonRow(document, row);
       }
       watch();

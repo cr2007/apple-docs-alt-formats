@@ -83,7 +83,7 @@ describe("DOM invariants", () => {
             if (operation === "remove") {
               removeButtonRow(document);
             } else {
-              mountButtonRow(document, buildButtonRow({ markdownUrl: operation[0], jsonUrl: operation[1] }, document));
+              mountButtonRow(document, buildButtonRow({ markdownUrl: operation[0], jsonUrl: operation[1] }));
             }
             expect(document.querySelectorAll(".adde-button-row").length).toBeLessThanOrEqual(1);
           }

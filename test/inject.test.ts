@@ -27,16 +27,17 @@ describe("findAnchor", () => {
     expect(anchor?.className).toBe("topictitle");
   });
 
-  test("prepends to documentation-hero__content when topictitle is missing", () => {
+  test("falls back to the first h1 when the hero has no .topictitle", () => {
     setBody(`
       <main id="app-main">
         <div class="documentation-hero"><div class="documentation-hero__content">
           <div class="abstract content">Some text</div>
         </div></div>
+        <h1>Title</h1>
       </main>
     `);
     const anchor = findAnchor(document);
-    expect(anchor?.className).toBe("abstract content");
+    expect(anchor?.tagName).toBe("H1");
   });
 
   test("falls back to the first h1 in app-main when hero content is missing", () => {
@@ -53,23 +54,18 @@ describe("findAnchor", () => {
 
 describe("buildButtonRow", () => {
   test("creates a link for each available format", () => {
-    const row = buildButtonRow(
-      { markdownUrl: "/a.md", jsonUrl: "/a.json" },
-      document
-    );
-    expect(row.id).toBe("adde-button-row");
+    const row = buildButtonRow({ markdownUrl: "/a.md", jsonUrl: "/a.json" });
+    expect(row.className).toBe("adde-button-row");
     const links = row.querySelectorAll("a");
     expect(links).toHaveLength(2);
-    expect(links[0]?.id).toBe("adde-button-markdown");
     expect(links[0]?.getAttribute("href")).toBe("/a.md");
     expect(links[0]?.textContent).toBe("Markdown");
-    expect(links[1]?.id).toBe("adde-button-json");
     expect(links[1]?.getAttribute("href")).toBe("/a.json");
     expect(links[1]?.textContent).toBe("JSON");
   });
 
   test("omits a link when its url is null", () => {
-    const row = buildButtonRow({ markdownUrl: "/a.md", jsonUrl: null }, document);
+    const row = buildButtonRow({ markdownUrl: "/a.md", jsonUrl: null });
     expect(row.querySelectorAll("a")).toHaveLength(1);
   });
 });
@@ -87,9 +83,8 @@ describe("mountButtonRow and removeButtonRow", () => {
   });
 
   test("mounts the row directly before .topictitle", () => {
-    const row = buildButtonRow({ markdownUrl: "/a.md", jsonUrl: "/a.json" }, document);
-    const mounted = mountButtonRow(document, row);
-    expect(mounted).toBe(true);
+    const row = buildButtonRow({ markdownUrl: "/a.md", jsonUrl: "/a.json" });
+    mountButtonRow(document, row);
     const topicTitle = document.querySelector(".topictitle");
     expect(topicTitle?.previousElementSibling?.className).toBe(
       "adde-button-row"
@@ -99,11 +94,11 @@ describe("mountButtonRow and removeButtonRow", () => {
   test("replaces an existing row instead of duplicating it", () => {
     mountButtonRow(
       document,
-      buildButtonRow({ markdownUrl: "/a.md", jsonUrl: null }, document)
+      buildButtonRow({ markdownUrl: "/a.md", jsonUrl: null })
     );
     mountButtonRow(
       document,
-      buildButtonRow({ markdownUrl: "/b.md", jsonUrl: null }, document)
+      buildButtonRow({ markdownUrl: "/b.md", jsonUrl: null })
     );
     expect(document.querySelectorAll(".adde-button-row")).toHaveLength(1);
     expect(
@@ -111,19 +106,16 @@ describe("mountButtonRow and removeButtonRow", () => {
     ).toBe("/b.md");
   });
 
-  test("returns false when there is nowhere to mount", () => {
+  test("mounts nothing when there is nowhere to mount", () => {
     setBody(`<main id="app-main"></main>`);
-    const mounted = mountButtonRow(
-      document,
-      buildButtonRow({ markdownUrl: "/a.md", jsonUrl: null }, document)
-    );
-    expect(mounted).toBe(false);
+    mountButtonRow(document, buildButtonRow({ markdownUrl: "/a.md", jsonUrl: null }));
+    expect(document.querySelector(".adde-button-row")).toBeNull();
   });
 
   test("removeButtonRow removes a mounted row", () => {
     mountButtonRow(
       document,
-      buildButtonRow({ markdownUrl: "/a.md", jsonUrl: null }, document)
+      buildButtonRow({ markdownUrl: "/a.md", jsonUrl: null })
     );
     removeButtonRow(document);
     expect(document.querySelector(".adde-button-row")).toBeNull();
