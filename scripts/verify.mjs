@@ -16,6 +16,11 @@ const pages = [
     expectButtons: 2,
   },
   {
+    name: "tutorial article page (json only, it has no markdown)",
+    url: "https://developer.apple.com/tutorials/develop-in-swift/test-your-app",
+    expectButtons: 1,
+  },
+  {
     name: "non-matching page (no buttons)",
     url: "https://developer.apple.com/support/",
     expectButtons: 0,
