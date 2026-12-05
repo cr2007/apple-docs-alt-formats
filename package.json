@@ -24,7 +24,8 @@
     "audit:deps": "bun audit --ignore=GHSA-g3hv-75wg-m249 --ignore=GHSA-c859-jr93-m5j4",
     "verify": "bun run build && bun scripts/verify.mjs",
     "generate-icons": "bun scripts/generate-icons.mjs",
-    "golden:markdown": "bun scripts/golden-markdown.ts"
+    "golden:markdown": "bun scripts/golden-markdown.ts",
+    "demo": "bun run build && bun scripts/demo.ts"
   },
   "trustedDependencies": [],
   "devDependencies": {

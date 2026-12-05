@@ -43,3 +43,4 @@ coverage
 
 # verification screenshots
 verify-*.jpg
+docs/demo/build/

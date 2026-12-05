@@ -147,6 +147,10 @@ scripts/
   comment-ratchet.ts   Counts comments that ADR-0001 does not allow
                         and compares them to comment-baseline.json.
   verify.mjs           Live-site verification (see `bun run verify` above).
+  demo.ts              `bun run demo`: captures the real extension on two
+                        live pages, fills docs/demo/composition.html
+                        (HyperFrames), renders it, and writes the README
+                        GIFs and stills to docs/images/. Needs ffmpeg.
   generate-icons.mjs   Renders assets/icon.svg to every PNG size the
                         manifest needs.
 docs/adr/
