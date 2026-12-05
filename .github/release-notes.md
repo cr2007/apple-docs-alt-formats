@@ -1,3 +1,23 @@
+## What it is
+
+A browser extension for [Apple Developer Documentation](https://developer.apple.com/documentation).
+On each page under `/documentation`, `/tutorials` and `/design`, it adds
+buttons that open or copy the page as Markdown or as DocC JSON.
+
+Give the `.md` link to your AI agent instead of the page URL. For
+[Declaring a custom view](https://developer.apple.com/documentation/swiftui/declaring-a-custom-view),
+the rendered page is 91,787 tokens and the `.md` file is 2,108 (43
+times fewer).
+
+- **Markdown:** opens the `.md` file. Its menu can also copy it.
+  Right-click it to copy the link for your agent.
+- **Copy as Markdown:** on tutorial pages that have no Apple Markdown,
+  it builds Markdown from the page JSON.
+- **JSON:** opens the raw DocC JSON.
+
+The extension reads only developer.apple.com. It collects no data.
+It is not affiliated with Apple.
+
 ## Install
 
 This release is not on a browser store. Download the zip for your
