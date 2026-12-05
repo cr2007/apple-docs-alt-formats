@@ -34,7 +34,7 @@
     "happy-dom": "^21.0.4",
     "markdown-it": "^15.0.3",
     "playwright": "1.65.2",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "web-ext": "^10.9.0",
     "wxt": "^0.21.5"
