@@ -1,6 +1,6 @@
 import { getJsonUrl, getMarkdownUrl } from "../src/url-transform";
 import { urlExists } from "../src/existence-check";
-import { buildButtonRow, mountButtonRow, removeButtonRow } from "../src/inject";
+import { buildButtonRow, isButtonRowMounted, mountButtonRow, removeButtonRow } from "../src/inject";
 import "../src/styles.css";
 
 /**
@@ -25,7 +25,12 @@ export default defineContentScript({
     });
     const watch = () => observer.observe(document.body, { childList: true, subtree: true });
 
-    /** Checks which alternates of the current page exist, then mounts or removes the button row. */
+    /**
+     * Checks which alternates of the current page exist, then mounts or removes the button row.
+     *
+     * @returns A promise that resolves when this refresh is done or a newer one replaced it. It never rejects.
+     * @see {@link buildButtonRow}, {@link isButtonRowMounted}
+     */
     async function refresh() {
       const currentGeneration = ++generation;
 
@@ -47,7 +52,7 @@ export default defineContentScript({
         return;
       }
 
-      if (markdownOk || jsonOk) {
+      if ((markdownOk || jsonOk) && !isButtonRowMounted(document)) {
         observer.disconnect();
         mountButtonRow(
           document,

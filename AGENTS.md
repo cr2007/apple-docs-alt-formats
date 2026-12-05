@@ -11,7 +11,9 @@ A browser extension for Apple Developer Documentation
 two small buttons above the page heading, **Markdown** and **JSON**,
 that link to that page's machine-readable alternate formats. Apple
 already serves these alternates; the extension only adds a visible way
-to reach them.
+to reach them. The Markdown button has a menu that can also copy the
+file. A page with JSON but no Markdown gets **Copy as Markdown**
+instead, which builds Markdown from the JSON (ADR-0004).
 
 See `docs/superpowers/specs/2026-09-22-apple-devdocs-md-json-buttons-design.md`
 for the full design rationale (URL rules, DOM injection point, color
@@ -127,7 +129,9 @@ src/
   existence-check.ts  urlExists(url): HEAD request with a ranged-GET
                        fallback, so a button never links to a 404.
   inject.ts            DOM helpers: find where to mount, build the
-                        button row, mount it, remove it.
+                        button row, mount it, remove it, copy.
+  docc-markdown.ts     Pure function: DocC render node (JSON) ->
+                        Markdown. No DOM, no network (ADR-0004).
   styles.css            Button row styling, measured against the live
                          page, light and dark.
 test/
@@ -150,10 +154,9 @@ docs/adr/
               behind the code live here, not in comments.
 ```
 
-Each `src/` module has one responsibility and no dependency on the
-others. `entrypoints/apple-devdocs.content.ts` is the only file that
-imports across all three; that is deliberate, it is the integration
-point. `test/invariants.test.ts` runs it in happy-dom, and
+Each `src/` module has one responsibility. Only `inject.ts` imports
+another module, `docc-markdown.ts`, for the copy button.
+`entrypoints/apple-devdocs.content.ts` is the integration point. `test/invariants.test.ts` runs it in happy-dom, and
 `scripts/verify.mjs` runs it end to end on live pages.
 
 ## The URL rules, briefly
@@ -162,8 +165,8 @@ point. `test/invariants.test.ts` runs it in happy-dom, and
   path with `.md` appended. JSON is rewritten under `/tutorials/data`.
   (`/tutorials/data/design/*.md` only redirects to the direct path.)
 - `/tutorials/*` pages: both Markdown and JSON are rewritten under
-  `/tutorials/data`. A tutorial of DocC kind `article` has no Markdown,
-  so it shows only the JSON button.
+  `/tutorials/data`. A tutorial of DocC kind `article` or `overview`
+  has no Markdown, so it shows **Copy as Markdown** and **JSON**.
 - A path already under `/tutorials/data`, or a direct `.md` file (i.e.
   already an alternate), has no further alternate of its own.
 - A trailing slash on the page path is stripped before building the
@@ -283,8 +286,10 @@ for turning that into a real signed app.
 - Commit messages follow Conventional Commits (`feat:`, `fix:`, `test:`,
   `chore:`, `docs:`), with a subject line and a short body explaining
   why, wrapped at 72 characters. No co-author trailer.
-- Buttons are real `<a href>` elements, never a JS click handler, so the
-  browser's native context menu (open in new tab, copy link) works.
+- Each button that opens a URL is a real `<a href>`, never a JS click
+  handler, so the browser's native context menu (open in new tab, copy
+  link) works. A copy action is a `<button>`, because its result has no
+  URL (ADR-0004).
 - No options page, no background script, no stored settings, no data
   collection. The popup is display-only (the extension's own
   metadata); it holds no state and makes no network requests. Don't

@@ -29,7 +29,7 @@ How does the row stay correct after an in-page navigation?
 Chosen option: 2, because one mechanism handles both a URL change and
 a heading that renders late.
 
-Four guards are necessary, because a refresh is asynchronous, writes
+Five guards are necessary, because a refresh is asynchronous, writes
 to the DOM that it watches, and runs many times for one page:
 
 - **Generation counter.** Each refresh takes a number. After its two
@@ -49,6 +49,11 @@ to the DOM that it watches, and runs many times for one page:
   row of the previous page stays visible until the new checks resolve,
   when DocC keeps `#app-main`. A click in that time opens the wrong
   page's alternate. A property test found this.
+- **Keep a row in place.** A refresh mounts the row only when no row
+  is directly before the anchor. Without this, each DOM change builds
+  a new row, and the row loses its state: an open menu closes, and the
+  "Copied" status of ADR-0004 goes away. The status text is itself a
+  DOM change.
 
 The observer watches `document.body` and not `#app-main`, because DocC
 replaces `#app-main` on each navigation. In swift-docc-render,
@@ -64,8 +69,8 @@ each new path. An observer on the old element sees no more changes.
   Measured on developer.apple.com (2026-12-04), from the first load and
   then three in-page navigations: 26, 10, 10 and 8 checks before this
   guard; 2, 2, 2 and 2 after.
-- Neutral: each DOM change still runs a refresh, which only writes the
-  row again. The same run measured 33 body mutation callbacks on the
+- Neutral: each DOM change still runs a refresh. It writes the row
+  only when the row is not in place. The same run measured 33 body mutation callbacks on the
   first load and 5 to 7 for each navigation.
 - Bad, because a check that fails from a network error stays cached
   for that path. The buttons come back after the next navigation or a

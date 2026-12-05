@@ -17,8 +17,11 @@
   color: #1d1d1f;
   font-size: 13px;
   font-weight: 590;
+  font-family: inherit;
   line-height: 1.4;
   text-decoration: none;
+  margin: 0;
+  cursor: pointer;
   transition:
     color 120ms ease,
     border-color 120ms ease,
@@ -32,7 +35,162 @@
   background-color: #f5f5f7;
 }
 
+.adde-split {
+  display: inline-flex;
+  anchor-name: --adde-markdown;
+}
+
+.adde-split > .adde-button:first-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.adde-split-toggle {
+  align-self: stretch;
+  margin-inline-start: -1px;
+  padding-inline: 8px;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.adde-split-toggle::before {
+  content: "";
+  inline-size: 5px;
+  block-size: 5px;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  rotate: 45deg;
+  translate: 0 -1.5px;
+}
+
+.adde-split > .adde-button:is(:hover, :focus-visible),
+.adde-split:has(.adde-menu:popover-open) > .adde-split-toggle {
+  position: relative;
+  z-index: 1;
+}
+
+.adde-split:has(.adde-menu:popover-open) > .adde-split-toggle {
+  color: #06c;
+  border-color: #06c;
+  background-color: #f5f5f7;
+}
+
+.adde-menu {
+  min-inline-size: max-content;
+  padding: 4px;
+  border: 1px solid #d2d2d7;
+  border-radius: 8px;
+  background-color: #fff;
+  color: #1d1d1f;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+@supports (position-area: block-end) {
+  .adde-menu {
+    inset: auto;
+    margin: 4px 0 0;
+    position-anchor: --adde-markdown;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline;
+  }
+}
+
+.adde-menu-item {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  margin: 0;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.4;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.adde-menu-item:is(:hover, :focus-visible) {
+  background-color: #f5f5f7;
+  color: #06c;
+}
+
+.adde-tip-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.adde-tip {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 10;
+  inline-size: max-content;
+  max-inline-size: 300px;
+  padding: 6px 9px;
+  border: 1px solid #d2d2d7;
+  border-radius: 6px;
+  background-color: #fff;
+  color: #1d1d1f;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.35;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 80ms ease,
+    visibility 0s linear 80ms;
+}
+
+.adde-tip::before {
+  content: "";
+  position: absolute;
+  inset: -7px 0 100%;
+}
+
+.adde-tip-anchor > .adde-button:is(:hover, :focus-visible) + .adde-tip:not([data-dismissed]),
+.adde-tip:hover:not([data-dismissed]) {
+  visibility: visible;
+  opacity: 1;
+  transition:
+    opacity 120ms ease 150ms,
+    visibility 0s linear 150ms;
+}
+
+.adde-status {
+  font-size: 12px;
+  color: #6e6e73;
+}
+
 @media (prefers-color-scheme: dark) {
+  .adde-split:has(.adde-menu:popover-open) > .adde-split-toggle {
+    color: #2997ff;
+    border-color: #2997ff;
+    background-color: #1d1d1f;
+  }
+
+  .adde-menu,
+  .adde-tip {
+    border-color: #424245;
+    background-color: #1d1d1f;
+    color: #f5f5f7;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 50%);
+  }
+
+  .adde-menu-item:is(:hover, :focus-visible) {
+    background-color: #2c2c2e;
+    color: #2997ff;
+  }
+
+  .adde-status {
+    color: #a1a1a6;
+  }
+
   .adde-button {
     border-color: #424245;
     background-color: #161617;

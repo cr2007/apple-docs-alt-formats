@@ -156,7 +156,7 @@ describe("DOM invariants", () => {
           await resolveSome(pending.length);
 
           const [lastPath, markdownOk, jsonOk] = navigations.at(-1)!;
-          const hrefs = [...document.querySelectorAll(".adde-button-row a")].map((a) => a.getAttribute("href"));
+          const hrefs = [...document.querySelectorAll(".adde-button-row a.adde-button")].map((a) => a.getAttribute("href"));
           const markdown = getMarkdownUrl(lastPath);
           const json = getJsonUrl(lastPath);
           expect(hrefs).toEqual([...(markdownOk && markdown ? [markdown] : []), ...(jsonOk && json ? [json] : [])]);
@@ -164,6 +164,20 @@ describe("DOM invariants", () => {
       ),
       { numRuns: 60 }
     );
+  });
+
+  test("a DOM change keeps the mounted row, so its copy status and open menu survive", async () => {
+    globalThis.fetch = (async (_input: string | URL) => new Response(null, { status: 200 })) as typeof fetch;
+    await startContentScript();
+    setUrl("https://developer.apple.com/documentation/swiftui/view");
+    document.querySelector(".documentation-hero__content")!.append(document.createElement("p"));
+    await settle();
+    const row = document.querySelector(".adde-button-row")!;
+    row.querySelector(".adde-status")!.textContent = "Copied";
+    document.querySelector(".documentation-hero__content")!.append(document.createElement("p"));
+    await settle();
+    expect(document.querySelector(".adde-button-row")).toBe(row);
+    expect(row.querySelector(".adde-status")!.textContent).toBe("Copied");
   });
 
   test("a page sends its two existence checks once, however often the DOM changes", async () => {
