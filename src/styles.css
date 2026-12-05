@@ -10,6 +10,7 @@
 .adde-button {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
   padding: 4px 10px;
   border-radius: 6px;
   border: 1px solid #d2d2d7;
@@ -98,7 +99,9 @@
 }
 
 .adde-menu-item {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   box-sizing: border-box;
   inline-size: 100%;
   margin: 0;
@@ -117,6 +120,32 @@
 .adde-menu-item:is(:hover, :focus-visible) {
   background-color: #f5f5f7;
   color: #06c;
+}
+
+.adde-icon {
+  flex: none;
+}
+
+.adde-icon-markdown {
+  inline-size: 1.27em;
+  block-size: 0.78em;
+  fill: currentColor;
+  fill-rule: evenodd;
+}
+
+.adde-icon-copy {
+  inline-size: 1em;
+  block-size: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.adde-icon-json::before {
+  content: "{\2009}";
+  font-size: 1.05em;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .adde-tip-anchor {

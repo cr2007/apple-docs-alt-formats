@@ -15,6 +15,10 @@ const BUTTON_CLASS = "adde-button";
 const MENU_ID = "adde-markdown-menu";
 const TIP_ID = "adde-copy-tip";
 const TIP_TEXT = "Apple publishes no Markdown for this page. This copy is built from the page's JSON.";
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/** The icon of each button kind: the Markdown mark (CC0, Dustin Curtis), two sheets for copy, and braces for JSON. */
+type IconName = "markdown" | "copy" | "json";
 
 /**
  * Finds the element that the button row goes directly before.
@@ -53,7 +57,7 @@ export function buildButtonRow(links: ButtonLinks): HTMLElement {
     );
   }
   if (links.jsonUrl) {
-    row.append(buildLink(links.jsonUrl, "JSON", BUTTON_CLASS));
+    row.append(buildLink(links.jsonUrl, "JSON", BUTTON_CLASS, "json"));
   }
   if (row.childElementCount > 0) {
     row.append(status);
@@ -84,10 +88,10 @@ function buildMarkdownSplit(url: string, source: () => Promise<string>, status: 
   const menu = element("div", "adde-menu");
   menu.id = MENU_ID;
   menu.setAttribute("popover", "");
-  const open = buildLink(url, "Open Markdown", "adde-menu-item");
+  const open = buildLink(url, "Open Markdown", "adde-menu-item", "markdown");
   const copy = element("button", "adde-menu-item");
   copy.type = "button";
-  copy.textContent = "Copy as Markdown";
+  copy.append(icon("copy"), "Copy as Markdown");
   open.addEventListener("click", () => menu.hidePopover());
   copy.addEventListener("click", () => {
     void copyMarkdown(source, status);
@@ -96,7 +100,7 @@ function buildMarkdownSplit(url: string, source: () => Promise<string>, status: 
   menu.addEventListener("toggle", () => placeMenu(menu, group));
   menu.append(open, copy);
 
-  group.append(buildLink(url, "Markdown", BUTTON_CLASS), toggle, menu);
+  group.append(buildLink(url, "Markdown", BUTTON_CLASS, "markdown"), toggle, menu);
   return group;
 }
 
@@ -112,7 +116,7 @@ function buildCopyButton(source: () => Promise<string>, status: HTMLElement): HT
   const wrapper = element("span", "adde-tip-anchor");
   const button = element("button", BUTTON_CLASS);
   button.type = "button";
-  button.textContent = "Copy as Markdown";
+  button.append(icon("copy"), "Copy as Markdown");
   button.setAttribute("aria-describedby", TIP_ID);
   button.addEventListener("click", () => void copyMarkdown(source, status));
 
@@ -188,17 +192,54 @@ const fetchText = async (url: string): Promise<string> => {
  * Builds an `<a>` link that opens in a new tab.
  *
  * @param url - The link target.
- * @param label - The visible text.
+ * @param label - The visible text, which is also the accessible name.
  * @param className - The class for the link.
+ * @param iconName - The icon before the label.
  * @returns The link, with `target="_blank"` and `rel="noopener"`.
+ * @see {@link icon}
  */
-function buildLink(url: string, label: string, className: string): HTMLAnchorElement {
+function buildLink(url: string, label: string, className: string, iconName: IconName): HTMLAnchorElement {
   const link = element("a", className);
   link.href = url;
   link.target = "_blank";
   link.rel = "noopener";
-  link.textContent = label;
+  link.append(icon(iconName), label);
   return link;
+}
+
+/**
+ * Builds a decorative icon that takes the text color, so hover and dark mode apply to it.
+ *
+ * @param name - The icon to build.
+ * @returns An `aria-hidden` element. The JSON braces come from CSS, so the element has no text.
+ * @see src/styles.css (`.adde-icon`)
+ */
+function icon(name: IconName): Element {
+  if (name === "json") {
+    const braces = element("span", "adde-icon adde-icon-json");
+    braces.setAttribute("aria-hidden", "true");
+    return braces;
+  }
+  const svg = document.createElementNS(SVG_NS, "svg");
+  const paths =
+    name === "markdown"
+      ? [
+          "m15 10c-2.76 0-5 2.24-5 5v98c0 2.76 2.24 5 5 5h178c2.76 0 5-2.24 5-5v-98c0-2.76-2.24-5-5-5zm-15 5c0-8.28 6.72-15 15-15h178c8.28 0 15 6.72 15 15v98c0 8.28-6.72 15-15 15h-178c-8.28 0-15-6.72-15-15z",
+          "m30 98v-68h20l20 25 20-25h20v68h-20v-39l-20 25-20-25v39zm125 0-30-33h20v-35h20v35h20z",
+        ]
+      : [
+          "M7.25 1.25h5.5a2 2 0 0 1 2 2v6.5a2 2 0 0 1-2 2h-5.5a2 2 0 0 1-2-2v-6.5a2 2 0 0 1 2-2z",
+          "M3.5 4.5h-.25a2 2 0 0 0-2 2v6.25a2 2 0 0 0 2 2h6.5a2 2 0 0 0 2-2v-.25",
+        ];
+  svg.setAttribute("class", `adde-icon adde-icon-${name}`);
+  svg.setAttribute("viewBox", name === "markdown" ? "0 0 208 128" : "0 0 16 16");
+  svg.setAttribute("aria-hidden", "true");
+  for (const d of paths) {
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  return svg;
 }
 
 /**

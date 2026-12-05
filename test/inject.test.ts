@@ -93,6 +93,24 @@ describe("buildButtonRow", () => {
     expect([...row.querySelectorAll("a.adde-button")].map((a) => a.textContent)).toEqual(["Markdown"]);
   });
 
+  test("gives each button and menu item an aria-hidden icon that adds no text to its name", () => {
+    const icons = (row: HTMLElement) =>
+      [...row.querySelectorAll("a, button:not(.adde-split-toggle)")].map((item) => {
+        const icon = item.firstElementChild;
+        return [item.textContent, icon?.getAttribute("class"), icon?.getAttribute("aria-hidden")];
+      });
+    expect(icons(buildButtonRow({ markdownUrl: "/a.md", jsonUrl: "/a.json" }))).toEqual([
+      ["Markdown", "adde-icon adde-icon-markdown", "true"],
+      ["Open Markdown", "adde-icon adde-icon-markdown", "true"],
+      ["Copy as Markdown", "adde-icon adde-icon-copy", "true"],
+      ["JSON", "adde-icon adde-icon-json", "true"],
+    ]);
+    expect(icons(buildButtonRow({ markdownUrl: null, jsonUrl: "/a.json" }))).toEqual([
+      ["Copy as Markdown", "adde-icon adde-icon-copy", "true"],
+      ["JSON", "adde-icon adde-icon-json", "true"],
+    ]);
+  });
+
   test("is empty when nothing exists", () => {
     expect(buildButtonRow({ markdownUrl: null, jsonUrl: null }).childElementCount).toBe(0);
   });
