@@ -53,6 +53,9 @@ bun run lint:comments   # comment ratchet, see docs/adr/0001
 bun run audit:deps      # bun audit, with the ignored advisories from
                         # docs/adr/0003
 
+bun run golden:markdown   # generated Markdown against Apple's .md
+                         # on 25 pages
+
 bun run verify   # build, then load the real extension in real
                  # Chromium and check it against live Apple pages
 ```
@@ -108,10 +111,22 @@ Firefox Developer Edition or Nightly, set
 install a packed `.xpi` (`bun run zip:firefox`) via `about:addons` ->
 "Install Add-on From File". Not available on regular release Firefox.
 
-**Safari**
-Not buildable from this repo directly. On macOS, run
-`xcrun safari-web-extension-converter .output/chrome-mv3` to generate
-an Xcode project, then build and run that from Xcode.
+**Safari** (macOS)
+- Safari 18.4 or later, quick test: Safari > Settings > Developer, turn
+  on **Allow unsigned extensions**, click **Add Temporary Extension...**,
+  select `.output/chrome-mv3`. Safari removes it after 24 hours or on quit.
+- Through Xcode: each release attaches a Safari Xcode project
+  (`*-safari-xcodeproj.zip`). To make one locally, run
+  `xcrun safari-web-extension-packager .output/chrome-mv3 --copy-resources`,
+  then build and run it from Xcode.
+
+**Scripted checks in a real browser**
+- Brave (Playwright `launchPersistentContext` with the Brave binary):
+  set `ignoreDefaultArgs: ["--disable-extensions"]`. If you do not,
+  Playwright turns the extension off and no button appears.
+- Firefox: Playwright cannot load an extension. Start real Firefox
+  with `--remote-debugging-port`, then use WebDriver BiDi
+  `webExtension.install` with the `.output/firefox-mv2` path.
 
 ## Project structure
 
@@ -147,6 +162,8 @@ scripts/
   comment-ratchet.ts   Counts comments that ADR-0001 does not allow
                         and compares them to comment-baseline.json.
   verify.mjs           Live-site verification (see `bun run verify` above).
+  golden-markdown.ts   Compares Markdown built from JSON with
+                        Apple's own .md (`bun run golden:markdown`).
   generate-icons.mjs   Renders assets/icon.svg to every PNG size the
                         manifest needs.
 docs/adr/
@@ -283,8 +300,14 @@ for turning that into a real signed app.
   a known weakness goes in a GitHub issue. See
   `docs/adr/0001-comment-policy.md` for the scope, the exceptions, and
   how to remove an existing comment.
+- Images under `docs/images/` (`*.gif`, `*.png`) are stored in Git LFS
+  (`.gitattributes`). Do not put icons under `public/` in LFS: CI checks
+  out without LFS and would package pointer files. `core.hooksPath` is
+  `.githooks`, so it replaces the hook that `git lfs install` writes.
+  `.githooks/pre-push` must keep its `git lfs pre-push` call.
 - Commit messages follow Conventional Commits (`feat:`, `fix:`, `test:`,
-  `chore:`, `docs:`), with a subject line and a short body explaining
+  `chore:`, `docs:`, and `bump:` for a commit that only sets the release
+  version), with a subject line and a short body explaining
   why, wrapped at 72 characters. No co-author trailer.
 - Each button that opens a URL is a real `<a href>`, never a JS click
   handler, so the browser's native context menu (open in new tab, copy
