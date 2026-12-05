@@ -1,31 +1,68 @@
 # Apple Docs Alt Formats
 
-A small browser extension for [Apple Developer
-Documentation](https://developer.apple.com/documentation). It adds two
-buttons above the page heading, **Markdown** and **JSON**, that link
-directly to that page's machine-readable alternate format.
+Give your AI agent the Markdown or JSON of any [Apple Developer
+Documentation](https://developer.apple.com/documentation) page,
+instead of the web page.
 
-Apple already publishes these alternates for every documentation,
-tutorial, and design page. There is no link to them on the page. This
-extension adds one.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/demo.png">
+  <img src="docs/images/demo.gif" width="830" alt="Promo: an Apple docs page costs 91,787 tokens after JavaScript runs, and its .md file costs 2,108. The extension adds Markdown and JSON buttons, so you can copy the .md link for your AI agent.">
+</picture>
 
-## What it looks like
+## Why
 
-Open any page under `/documentation`, `/tutorials`, or `/design`. Above
-the heading, next to the breadcrumb, you get two small buttons that
-match Apple's own page styling, in both light and dark mode:
+Apple's documentation site is a web app. When an AI agent fetches a
+page URL, it gets an HTML shell with no article text. When a browser
+renders the page, the HTML holds the article inside navigation and
+markup. For
+[Declaring a custom view](https://developer.apple.com/documentation/swiftui/declaring-a-custom-view)
+(measured on 2026-12-05 with the o200k tokenizer):
 
-- **Markdown** opens the page's `.md` alternate in a new tab.
+| What the agent gets | Tokens | Article text |
+|---|---|---|
+| The page URL, raw HTML | 7,962 | none |
+| The page after JavaScript runs | 91,787 | yes, inside the markup |
+| The `.md` file | 2,108 | all of it |
+| The `.json` file | 8,172 | all of it, structured |
+
+Apple serves each page as Markdown and as DocC JSON, but the page has
+no visible link to them, and the JSON URL is not the page URL plus
+`.json`:
+
+- Markdown: `developer.apple.com/documentation/swiftui/view.md`
+- JSON: `developer.apple.com/tutorials/data/documentation/swiftui/view.json`
+
+This extension adds a button for each, so you can open, copy, or
+right-click and copy the link to give to an agent.
+
+For tutorial articles and tutorial overviews, Apple publishes no
+Markdown at all (swift-docc does not write it for them). On those
+pages, the extension builds the Markdown in your browser from the
+page's JSON. The first line of the text says that the extension
+made it.
+
+## Use it with an AI agent
+
+Right-click **Markdown** and choose **Copy link address**. Paste the
+`.md` link into your AI coding agent and ask your question. The agent
+fetches clean Markdown instead of the web page.
+
+## What it does
+
+Open a page under `/documentation`, `/tutorials`, or `/design`. The
+buttons appear above the heading, next to the breadcrumb, in the
+page's own style, in light and dark mode:
+
+- **Markdown** opens the page's `.md` file in a new tab. Its arrow
+  opens a menu: **Open Markdown**, or **Copy as Markdown** to copy
+  Apple's file.
+- **Copy as Markdown** appears when Apple has JSON but no Markdown for
+  the page. It copies Markdown that the extension builds from the
+  JSON. The first line of the text says so.
 - **JSON** opens the page's raw `.json` data in a new tab.
 
-Both are real links. Right-click either one for the normal browser
-context menu: copy link, open in new tab, and more. A button appears
-only if that alternate exists for the page.
-
-<p align="center">
-  <img src="docs/images/buttons-light.png" alt="Markdown and JSON buttons above a documentation page heading, light mode" width="46%">
-  <img src="docs/images/buttons-dark.png" alt="Markdown and JSON buttons above a documentation page heading, dark mode" width="46%">
-</p>
+The buttons that open a page are real links, so right-click gives the
+normal browser menu. A button appears only if its file exists.
 
 Click the extension's own toolbar icon for a small popup showing its
 name, version, build info, and a link to this repo.
@@ -47,8 +84,9 @@ and download the zip for your browser:
 
 - `*-chrome.zip` for Chrome, Edge, Brave, or any other Chromium browser.
 - `*-firefox.zip` for Firefox.
-- `*-safari-xcodeproj.zip` for Safari — an Xcode project, not a ready
-  app. See "Safari" below.
+- `*-chrome.zip` also works for a quick test in Safari 18.4 or later.
+- `*-safari-xcodeproj.zip` for Safari through Xcode: an Xcode project,
+  not a ready app. See "Safari" below.
 
 Extract the zip into its own folder.
 
@@ -75,14 +113,29 @@ page after each restart or update. See `AGENTS.md` for how to keep
 it installed across restarts.
 
 **Safari (macOS only):**
-1. Download `*-safari-xcodeproj.zip` from the Releases page and
-   extract it.
-2. Open the project in Xcode.
-3. Set your own Apple Developer signing team.
-4. Build and run.
 
-This project is not signed or notarized. Building a signed, runnable
-app is tracked in [issue #1](https://github.com/cr2007/apple-docs-alt-formats/issues/1) —
+First, let Safari run an unsigned extension:
+1. Choose Safari > Settings > Advanced, and turn on **Show features for
+   web developers**.
+2. In Safari > Settings > Developer, turn on **Allow unsigned
+   extensions**. Safari turns this off each time it quits.
+
+Then use one of these two ways:
+
+- **Quick test, Safari 18.4 or later, no Xcode.** In Safari > Settings >
+  Developer, click **Add Temporary Extension...**, then select the
+  extracted `*-chrome.zip` folder. Safari removes it after 24 hours or
+  when it quits.
+- **Through Xcode.** Extract `*-safari-xcodeproj.zip` and open the
+  `.xcodeproj` file in Xcode. Select the macOS scheme, then choose
+  **Product > Run**. In Safari > Settings > Extensions, turn on **Apple
+  Docs Alt Formats**. Without an Apple Developer Program team, the
+  extension shows only while "Allow unsigned extensions" is on.
+
+Neither way has been tested on a Mac by this project yet. Apple's
+steps: [Running your Safari web extension](https://developer.apple.com/documentation/safariservices/running-your-safari-web-extension).
+A signed app that stays installed is tracked in
+[issue #1](https://github.com/cr2007/apple-docs-alt-formats/issues/1),
 open to contributors.
 
 ### Building from source
@@ -112,7 +165,10 @@ content script that:
 2. Checks each one exists before showing its button. A button never
    links to a broken page.
 3. Inserts the button row into the page, above the heading.
-4. Re-runs all of this when the single-page app loads a new page. No
+4. On a click on **Copy as Markdown**, gets the Markdown file, or
+   builds Markdown from the JSON when there is no file
+   (`src/docc-markdown.ts`), and writes it to the clipboard.
+5. Re-runs all of this when the single-page app loads a new page. No
    full reload needed.
 
 No options page, no background script, no stored settings, no data

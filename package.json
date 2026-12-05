@@ -8,6 +8,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "dev": "bunx --bun wxt",
     "dev:firefox": "bunx --bun wxt -b firefox",
@@ -19,17 +20,23 @@
     "postinstall": "bunx --bun wxt prepare && bun run setup:hooks",
     "setup:hooks": "git rev-parse --git-dir > /dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "test": "bun test",
+    "lint:comments": "bun scripts/comment-ratchet.ts",
+    "audit:deps": "bun audit --ignore=GHSA-g3hv-75wg-m249 --ignore=GHSA-c859-jr93-m5j4",
     "verify": "bun run build && bun scripts/verify.mjs",
-    "generate-icons": "bun scripts/generate-icons.mjs"
+    "generate-icons": "bun scripts/generate-icons.mjs",
+    "golden:markdown": "bun scripts/golden-markdown.ts"
   },
+  "trustedDependencies": [],
   "devDependencies": {
-    "@happy-dom/global-registrator": "^20.14.5",
-    "@types/bun": "^1.4.2",
-    "happy-dom": "^20.14.5",
-    "playwright": "^1.63.0",
-    "typescript": "^5.9.3",
-    "vite": "^8.1.5",
-    "web-ext": "^10.5.0",
-    "wxt": "^0.21.3"
+    "@happy-dom/global-registrator": "^21.0.4",
+    "@types/bun": "^1.4.5",
+    "fast-check": "^4.11.0",
+    "happy-dom": "^21.0.4",
+    "markdown-it": "^15.0.3",
+    "playwright": "1.65.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.1",
+    "web-ext": "^10.9.0",
+    "wxt": "^0.21.5"
   }
 }

@@ -1,12 +1,10 @@
 #!/bin/sh
-# Blocks pushing a version tag (vX.Y.Z) whose version does not match
-# package.json's "version" field. The release workflow checks this too
-# (see .github/workflows/release.yml), but catching it here means a
-# mismatched tag never leaves your machine.
-#
-# Installed automatically by `bun install`, via package.json's
-# postinstall script (git config core.hooksPath .githooks). No hook
-# framework, no extra dependency: this is a plain git hook.
+
+refs=$(cat)
+
+if command -v git-lfs >/dev/null 2>&1; then
+  printf '%s\n' "$refs" | git lfs pre-push "$@" || exit 1
+fi
 
 while read -r local_ref _local_sha remote_ref _remote_sha; do
   case "$local_ref" in
@@ -20,6 +18,8 @@ while read -r local_ref _local_sha remote_ref _remote_sha; do
       fi
       ;;
   esac
-done
+done <<EOF
+$refs
+EOF
 
 exit 0

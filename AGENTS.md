@@ -11,7 +11,9 @@ A browser extension for Apple Developer Documentation
 two small buttons above the page heading, **Markdown** and **JSON**,
 that link to that page's machine-readable alternate formats. Apple
 already serves these alternates; the extension only adds a visible way
-to reach them.
+to reach them. The Markdown button has a menu that can also copy the
+file. A page with JSON but no Markdown gets **Copy as Markdown**
+instead, which builds Markdown from the JSON (ADR-0004).
 
 See `docs/superpowers/specs/2026-09-22-apple-devdocs-md-json-buttons-design.md`
 for the full design rationale (URL rules, DOM injection point, color
@@ -28,6 +30,13 @@ bun install          # install dependencies
 bunx --bun <tool>     # run a tool through bun's runtime
 ```
 
+The Bun version is pinned in `package.json` (`packageManager`), and CI
+reads it from there. No dependency may run an install script
+(`trustedDependencies: []`), and `bunfig.toml` blocks a newly resolved
+version that is younger than 7 days. See
+`docs/adr/0003-dependency-and-release-supply-chain.md` for the reasons
+and for how to take an urgent fix.
+
 ## Common commands
 
 ```bash
@@ -39,6 +48,10 @@ bun run build:firefox   # production build -> .output/firefox-mv2
 
 bun test          # unit tests (test/*.test.ts)
 bun run compile   # tsc --noEmit, strict type check
+bun run lint:comments   # comment ratchet, see docs/adr/0001
+                        # (--list: each comment with file:line)
+bun run audit:deps      # bun audit, with the ignored advisories from
+                        # docs/adr/0003
 
 bun run verify   # build, then load the real extension in real
                  # Chromium and check it against live Apple pages
@@ -105,7 +118,8 @@ an Xcode project, then build and run that from Xcode.
 ```
 entrypoints/
   apple-devdocs.content.ts   Content script entry. Wires the modules
-                              below together; no logic of its own.
+                              below together and refreshes the row
+                              after each in-page navigation (ADR-0002).
   popup/                      Toolbar popup: name, version, build info,
                                author, link to source. No shared logic
                                with the content script.
@@ -115,47 +129,69 @@ src/
   existence-check.ts  urlExists(url): HEAD request with a ranged-GET
                        fallback, so a button never links to a 404.
   inject.ts            DOM helpers: find where to mount, build the
-                        button row, mount it, remove it.
+                        button row, mount it, remove it, copy.
+  docc-markdown.ts     Pure function: DocC render node (JSON) ->
+                        Markdown. No DOM, no network (ADR-0004).
   styles.css            Button row styling, measured against the live
                          page, light and dark.
 test/
-  *.test.ts   One file per src/ module. Run with `bun test`.
+  *.test.ts            Unit and property tests. Run with `bun test`.
+  past-bugs.test.ts    One regression test for each past fix commit.
+  invariants.test.ts   Property tests for the URL and DOM invariants.
+  content-harness.ts   happy-dom setup that runs the real content
+                        script in a test.
 assets/
   icon.svg   Source of truth for the extension icon. Edit this, then
              run `bun run generate-icons` to regenerate public/icon/.
 scripts/
+  comment-ratchet.ts   Counts comments that ADR-0001 does not allow
+                        and compares them to comment-baseline.json.
   verify.mjs           Live-site verification (see `bun run verify` above).
   generate-icons.mjs   Renders assets/icon.svg to every PNG size the
                         manifest needs.
+docs/adr/
+  NNNN-*.md   Architecture decision records (MADR 4). The reasons
+              behind the code live here, not in comments.
 ```
 
-Each `src/` module has one responsibility and no dependency on the
-others. `entrypoints/apple-devdocs.content.ts` is the only file that
-imports across all three; that is deliberate, it is the integration
-point and is verified end to end by `scripts/verify.mjs` rather than a
-unit test.
+Each `src/` module has one responsibility. Only `inject.ts` imports
+another module, `docc-markdown.ts`, for the copy button.
+`entrypoints/apple-devdocs.content.ts` is the integration point. `test/invariants.test.ts` runs it in happy-dom, and
+`scripts/verify.mjs` runs it end to end on live pages.
 
 ## The URL rules, briefly
 
-- `/documentation/*` pages: Markdown lives at the same path with `.md`
-  appended. JSON is rewritten under `/tutorials/data`.
-- `/tutorials/*` and `/design/*` pages: both Markdown and JSON are
-  rewritten under `/tutorials/data`.
-- A path already under `/tutorials/data` (i.e. already an alternate) has
-  no further alternate of its own.
+- `/documentation/*` and `/design/*` pages: Markdown lives at the same
+  path with `.md` appended. JSON is rewritten under `/tutorials/data`.
+  (`/tutorials/data/design/*.md` only redirects to the direct path.)
+- `/tutorials/*` pages: both Markdown and JSON are rewritten under
+  `/tutorials/data`. A tutorial of DocC kind `article` or `overview`
+  has no Markdown, so it shows **Copy as Markdown** and **JSON**.
+- A path already under `/tutorials/data`, or a direct `.md` file (i.e.
+  already an alternate), has no further alternate of its own.
 - A trailing slash on the page path is stripped before building the
   alternate URL; Apple serves both `/design/foo` and `/design/foo/` as
   the same page.
 - Before a button is shown, its computed URL is checked with `urlExists`
   (a live network request). A button never renders as a broken link.
 
-See `src/url-transform.ts` for the exact implementation and TSDoc.
+See `src/url-transform.ts` for the implementation and
+`test/url-transform.test.ts` for each rule as a test.
 
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every push and every pull request:
-`bun test`, `bun run compile`, and a build for each browser target. No
-secrets needed, nothing is published.
+`bun test`, `bun run compile`, `bun run lint:comments`,
+`bun run audit:deps`, and a build for each browser target. No secrets
+needed, nothing is published. It does not run `bun run verify`: that
+check needs network access to a third-party site and is slower. Only
+the release workflow runs it.
+
+Both workflows pin each action to a commit SHA, give the token only
+`contents: read` by default, and do not keep the token in `.git/config`.
+`.github/dependabot.yml` proposes weekly updates for Bun packages and
+actions. Run `uvx zizmor --offline .github/` after a change to a
+workflow; it must report no findings.
 
 ## Releasing a new version
 
@@ -164,63 +200,59 @@ secrets needed, nothing is published.
 3. Tag the commit `vX.Y.Z`, matching `package.json` exactly, and push
    the tag: `git push origin vX.Y.Z`.
 
-Pushing a version tag runs two independent workflows. Neither blocks
-the other.
-
-### `.github/workflows/release-assets.yml` — always active
+Pushing a version tag runs `.github/workflows/release.yml`. Its jobs:
 
 1. **verify**: confirms the tag matches `package.json`'s version, then
-   runs the full suite: unit tests, type check, both browser builds, and
-   a live check of the Chromium build against real Apple Developer
-   pages (`bun run verify`). Nothing below this runs unless it passes.
-2. **release-assets**: builds the real zips (`bun run zip`, `bun run
-   zip:firefox`) and creates a GitHub Release with them attached, plus
-   an auto-generated changelog. This is the plain-download path: grab
+   runs the full suite: dependency audit, unit tests, type check, both
+   browser builds, and a live check of the Chromium build against real
+   Apple Developer pages (`bun run verify`). No other job runs unless it
+   passes.
+2. **release-assets**: builds the zips (`bun run zip`, `bun run
+   zip:firefox`) and creates the GitHub Release for the tag with `gh
+   release create`, the only step with the write token. The release
+   notes start with `.github/release-notes.md` (install steps for each
+   browser), then the generated changelog. Keep that file in step with
+   the README's install section. This is the plain-download path: get
    the zip for your browser from the Release page, unzip it, load it
-   unpacked (see the README).
-3. **release-safari-project**: on a macOS runner, converts the build
-   into a Safari Xcode project (`xcrun safari-web-extension-converter`)
-   and attaches it to the same release as a zip. This is the project
-   only, not a signed runnable app — Safari extensions must ship
-   inside a signed (and, for public distribution, notarized) app,
-   which needs an Apple Developer Program account this project does
-   not have. Someone with Xcode still opens the project, sets their
-   own signing team, and builds it. The converter's non-interactive
-   flags are not officially documented by Apple; if this job ever
-   fails, run `xcrun safari-web-extension-converter --help` on a real
-   Mac and fix the flags in the workflow.
+   unpacked.
+3. **release-safari-project**: on a macOS runner, packages the build
+   as a Safari Xcode project (`xcrun safari-web-extension-packager`,
+   or `safari-web-extension-converter` on an older Xcode) with the
+   extension files copied in, and attaches it to the same release.
+   This is a project, not a signed app: a Safari extension must ship
+   inside a signed app, which needs an Apple Developer Program
+   account. Someone with Xcode opens the project, sets their own
+   signing team, and builds it. Apple documents the tool and its flags
+   in "Packaging a web extension for Safari"
+   (developer.apple.com/documentation/safariservices).
+4. **publish-chrome**, **publish-edge**, **publish-firefox**: after
+   the release exists, each submits the same build to its store with
+   `wxt submit`. Each job runs only when its repository variable is
+   `true`; otherwise GitHub shows it as skipped.
 
-### `.github/workflows/release-stores.yml` — scaffolded, not active yet
+To turn a store on:
 
-Publishes to the Chrome Web Store, Microsoft Edge Add-ons, and Firefox
-Add-ons in parallel, each gated behind the `release` GitHub
-Environment (repo Settings -> Environments -> `release` -> Required
-reviewers), so a human approves before anything reaches a real store.
-
-This workflow is not live yet: each job's actual "Submit to ..." step,
-and its `environment: release` line, are commented out in the file. To
-turn a store on:
 1. Create a developer account and API credentials for that store.
 2. Add its secrets (table below) in repo Settings -> Secrets and
-   variables -> Actions.
-3. Uncomment that job's `environment: release` line and its "Submit
-   to ..." step.
-4. Create the `release` Environment with required reviewers, if not
-   already done.
+   variables -> Actions -> Secrets.
+3. Create the `release` Environment (Settings -> Environments) with
+   required reviewers, so a person approves each store submission.
+4. Set its variable (table below) to `true` in Settings -> Secrets and
+   variables -> Actions -> Variables.
 
-**Secrets each store needs** (`wxt submit` underneath; see
-[wxt.dev/guide/essentials/publishing](https://wxt.dev/guide/essentials/publishing.html)):
+See [wxt.dev/guide/essentials/publishing](https://wxt.dev/guide/essentials/publishing.html)
+for how to get each credential.
 
-| Store | Secrets |
-|---|---|
-| Chrome Web Store | `CHROME_EXTENSION_ID`, `CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL`, `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY` |
-| Microsoft Edge Add-ons | `EDGE_PRODUCT_ID`, `EDGE_CLIENT_ID`, `EDGE_API_KEY` |
-| Firefox Add-ons (AMO) | `FIREFOX_EXTENSION_ID`, `FIREFOX_JWT_ISSUER`, `FIREFOX_JWT_SECRET` |
+| Store | Variable | Secrets |
+|---|---|---|
+| Chrome Web Store | `PUBLISH_CHROME` | `CHROME_EXTENSION_ID`, `CHROME_PUBLISHER_ID`, `CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL`, `CHROME_SERVICE_ACCOUNT_PRIVATE_KEY` |
+| Microsoft Edge Add-ons | `PUBLISH_EDGE` | `EDGE_PRODUCT_ID`, `EDGE_CLIENT_ID`, `EDGE_API_KEY` |
+| Firefox Add-ons (AMO) | `PUBLISH_FIREFOX` | `FIREFOX_EXTENSION_ID`, `FIREFOX_JWT_ISSUER`, `FIREFOX_JWT_SECRET` |
 
 A plain git hook (`.githooks/pre-push`, no framework, wired up
 automatically by `bun install` via the `postinstall` script) refuses to
 push a version tag that does not match `package.json`, as an earlier,
-local version of the same check both workflows run.
+local version of the same check that `verify` runs.
 
 **Known limitation:** the live check in `verify` uses real Chromium,
 which covers Chrome and, since Edge is Chromium-based and reuses the
@@ -242,20 +274,22 @@ for turning that into a real signed app.
 - No emoji, no em dash, anywhere in shipped code, UI copy, or commit
   messages. (Planning docs under `docs/superpowers/` predate this rule
   and are left as a historical record, not touched retroactively.)
-- Write comments and commit messages in Simplified Technical English
+- Write commit messages, ADRs and docs in Simplified Technical English
   (ASD-STE100): short sentences, one idea per sentence, plain words,
   active voice.
-- Every exported function gets a TSDoc comment explaining what it does
-  and why, not just its parameters. Where a function's body has more
-  than one logical stage, each stage gets a `Step N` (or `Step N.M` for
-  a helper that is itself one step of a caller) inline comment, so both
-  the type signature and the control flow are visible on hover in an
-  IDE.
+- No code comments, except a one-sentence TSDoc summary (plus TSDoc
+  tags such as `@param`, `@returns`, `@see`) on functions and types. A
+  reason goes in an ADR under `docs/adr/`, a rule goes in a test name,
+  a known weakness goes in a GitHub issue. See
+  `docs/adr/0001-comment-policy.md` for the scope, the exceptions, and
+  how to remove an existing comment.
 - Commit messages follow Conventional Commits (`feat:`, `fix:`, `test:`,
   `chore:`, `docs:`), with a subject line and a short body explaining
   why, wrapped at 72 characters. No co-author trailer.
-- Buttons are real `<a href>` elements, never a JS click handler, so the
-  browser's native context menu (open in new tab, copy link) works.
+- Each button that opens a URL is a real `<a href>`, never a JS click
+  handler, so the browser's native context menu (open in new tab, copy
+  link) works. A copy action is a `<button>`, because its result has no
+  URL (ADR-0004).
 - No options page, no background script, no stored settings, no data
   collection. The popup is display-only (the extension's own
   metadata); it holds no state and makes no network requests. Don't

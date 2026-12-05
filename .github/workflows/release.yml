@@ -1,0 +1,217 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify before release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+
+      - run: bun install --frozen-lockfile
+
+      - name: Check the tag matches package.json's version
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          PKG_VERSION=$(bun -e "console.log(require('./package.json').version)")
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version $PKG_VERSION." >&2
+            echo "Bump package.json's version and commit it before tagging." >&2
+            exit 1
+          fi
+
+      - name: Dependency audit
+        run: bun run audit:deps
+
+      - name: Unit tests
+        run: bun test
+
+      - name: Type check
+        run: bun run compile
+
+      - name: Build chrome
+        run: bun run build
+
+      - name: Build firefox
+        run: bun run build:firefox
+
+      - name: Install Playwright Chromium
+        run: bunx --bun playwright install --with-deps chromium
+
+      - name: Live-site check against real Apple Developer pages
+        run: bun run verify
+
+  release-assets:
+    name: Build and publish downloadable packages
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+
+      - run: bun install --frozen-lockfile
+
+      - name: Zip chrome
+        run: bun run zip
+
+      - name: Zip firefox
+        run: bun run zip:firefox
+
+      - name: Create release with generated changelog
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file .github/release-notes.md --generate-notes .output/*-chrome.zip .output/*-firefox.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  release-safari-project:
+    name: Generate Safari Xcode project
+    needs: [verify, release-assets]
+    runs-on: macos-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run build
+
+      - name: Package as a Safari Xcode project (packager, or converter on older Xcode)
+        run: |
+          TOOL=safari-web-extension-packager
+          xcrun --find "$TOOL" > /dev/null 2>&1 || TOOL=safari-web-extension-converter
+          xcrun "$TOOL" .output/chrome-mv3 \
+            --project-location .output/safari \
+            --app-name "Apple Docs Alt Formats" \
+            --bundle-identifier com.cr2007.apple-docs-alt-formats \
+            --swift \
+            --copy-resources \
+            --no-open \
+            --no-prompt \
+            --force
+
+      - name: Zip the Xcode project
+        run: |
+          VERSION=$(bun -e "console.log(require('./package.json').version)")
+          cd .output/safari
+          zip -r "../apple-docs-alt-formats-${VERSION}-safari-xcodeproj.zip" .
+
+      - name: Attach to the release
+        run: gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" .output/*-safari-xcodeproj.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  publish-chrome:
+    name: Publish to Chrome Web Store
+    needs: release-assets
+    if: vars.PUBLISH_CHROME == 'true'
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run zip
+
+      - name: Submit to Chrome Web Store
+        run: bunx --bun wxt submit --chrome-zip .output/*-chrome.zip
+        env:
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
+          CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL: ${{ secrets.CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL }}
+          CHROME_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CHROME_SERVICE_ACCOUNT_PRIVATE_KEY }}
+
+  publish-edge:
+    name: Publish to Microsoft Edge Add-ons
+    needs: release-assets
+    if: vars.PUBLISH_EDGE == 'true'
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run zip
+
+      - name: Submit to Microsoft Edge Add-ons
+        run: bunx --bun wxt submit --edge-zip .output/*-chrome.zip
+        env:
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+
+  publish-firefox:
+    name: Publish to Firefox Add-ons
+    needs: release-assets
+    if: vars.PUBLISH_FIREFOX == 'true'
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run zip:firefox
+
+      - name: Submit to Firefox Add-ons
+        run: bunx --bun wxt submit --firefox-zip .output/*-firefox.zip --firefox-sources-zip .output/*-sources.zip
+        env:
+          FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}
+          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}

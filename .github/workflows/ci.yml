@@ -1,25 +1,28 @@
 name: CI
 
-# Runs on every push and every pull request. This is the fast feedback
-# loop: unit tests, a strict type check, and a build for each browser
-# target. It does not run the live-site check (that needs network
-# access to a third party site and takes longer) or publish anything.
-# See release.yml for the full pre-publish gate.
-
 on:
   push:
   pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
     name: Test and type check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          bun-version: latest
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
 
       - run: bun install --frozen-lockfile
 
@@ -28,6 +31,12 @@ jobs:
 
       - name: Type check
         run: bun run compile
+
+      - name: Comment ratchet
+        run: bun run lint:comments
+
+      - name: Dependency audit
+        run: bun run audit:deps
 
   build:
     name: Build (${{ matrix.target.browser }})
@@ -40,13 +49,17 @@ jobs:
           - browser: firefox
             script: build:firefox
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          bun-version: latest
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
 
       - run: bun install --frozen-lockfile
 
       - name: Build ${{ matrix.target.browser }}
-        run: bun run ${{ matrix.target.script }}
+        run: bun run "$SCRIPT"
+        env:
+          SCRIPT: ${{ matrix.target.script }}

@@ -1,98 +1,84 @@
-/** A path under this prefix is already a rendered Markdown or JSON alternate, not a doc page. */
 const DATA_PATH_PREFIX = "/tutorials/data/";
 
-/** `/documentation/*` pages serve Markdown directly, with no `/tutorials/data` prefix. */
-const DIRECT_MARKDOWN_PREFIX = "/documentation/";
+const DIRECT_MARKDOWN_PREFIXES = ["/documentation/", "/design/"];
 
-/** Sections whose Markdown and JSON alternates both live under `/tutorials/data`. */
-const REWRITE_PREFIXES = ["/documentation/", "/tutorials/", "/design/"];
+const SUPPORTED_SECTIONS = ["/documentation/", "/tutorials/", "/design/"];
 
 /**
- * Removes a single trailing slash, so `/design/foo/` and `/design/foo`
- * produce the same alternate URL. Leaves the root path `/` untouched.
+ * Returns whether Apple serves the Markdown of a pathname at the same path with `.md` appended.
  *
- * Step 1.1: normalize the pathname before any prefix check runs, so
- * every rule below only ever sees a slash-free path.
+ * @param pathname - A page path without a trailing slash.
+ * @returns `true` for `/documentation/` and `/design/` paths.
  */
-function stripTrailingSlash(pathname: string): string {
-  return pathname.length > 1 && pathname.endsWith("/")
-    ? pathname.slice(0, -1)
-    : pathname;
-}
+const hasDirectMarkdown = (pathname: string): boolean =>
+  DIRECT_MARKDOWN_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
 /**
- * Builds the `/tutorials/data` alternate path for a normalized pathname.
+ * Returns whether a pathname is already an alternate: under `/tutorials/data`, or a direct Markdown file.
  *
- * Step 1.2: every rewritten alternate (JSON always, Markdown outside
- * `/documentation`) shares this exact shape, so it lives in one place.
+ * @param pathname - A page path without a trailing slash.
+ * @returns `true` if the path has no alternate of its own.
+ * @see {@link hasDirectMarkdown}
  */
-function toDataPath(pathname: string, extension: "md" | "json"): string {
-  return `/tutorials/data${pathname}.${extension}`;
-}
+const isAlternate = (pathname: string): boolean =>
+  pathname.startsWith(DATA_PATH_PREFIX) || (hasDirectMarkdown(pathname) && pathname.endsWith(".md"));
 
 /**
- * Returns whether a normalized pathname is one of the sections Apple
- * publishes Markdown/JSON alternates for.
+ * Removes one trailing slash from a pathname, except from the root path `/`.
+ *
+ * @param pathname - A page path.
+ * @returns The path without its trailing slash.
  */
-function isSupportedSection(pathname: string): boolean {
-  return REWRITE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
-}
+const stripTrailingSlash = (pathname: string): string =>
+  pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
 
 /**
- * Computes the Markdown alternate URL for an Apple Developer Docs page.
+ * Returns whether a pathname is in a section that has Markdown and JSON alternates.
  *
- * `/documentation/*` pages serve Markdown at the same path with `.md`
- * appended. `/tutorials/*` and `/design/*` pages serve it under
- * `/tutorials/data` instead. Every other path, and a path that is
- * already a `/tutorials/data` alternate, has no Markdown version.
+ * @param pathname - A page path.
+ * @returns `true` for `/documentation/`, `/tutorials/` and `/design/` paths.
+ */
+const isSupportedSection = (pathname: string): boolean =>
+  SUPPORTED_SECTIONS.some((prefix) => pathname.startsWith(prefix));
+
+/**
+ * Returns the path of the Markdown alternate of an Apple Developer page.
  *
- * @param rawPathname - `location.pathname` from the current page, with
- *   or without a trailing slash.
+ * @param rawPathname - `location.pathname` of the page, with or without a trailing slash.
  * @returns The Markdown alternate path, or `null` if the page has none.
+ * @see {@link getJsonUrl}
  */
 export function getMarkdownUrl(rawPathname: string): string | null {
-  // Step 2.1: normalize, then reject an already-rendered alternate.
   const pathname = stripTrailingSlash(rawPathname);
-  if (pathname.startsWith(DATA_PATH_PREFIX)) {
+  if (isAlternate(pathname)) {
     return null;
   }
 
-  // Step 2.2: /documentation pages serve Markdown directly, no rewrite.
-  if (pathname.startsWith(DIRECT_MARKDOWN_PREFIX)) {
+  if (hasDirectMarkdown(pathname)) {
     return `${pathname}.md`;
   }
 
-  // Step 2.3: every other supported section is rewritten under
-  // /tutorials/data. An unsupported section has no Markdown alternate.
   if (isSupportedSection(pathname)) {
-    return toDataPath(pathname, "md");
+    return `/tutorials/data${pathname}.md`;
   }
   return null;
 }
 
 /**
- * Computes the JSON alternate URL for an Apple Developer Docs page.
+ * Returns the path of the JSON alternate of an Apple Developer page.
  *
- * Unlike Markdown, every supported section's JSON alternate lives
- * under `/tutorials/data`, `/documentation/*` included. A path outside
- * the three supported sections, or already a `/tutorials/data`
- * alternate, has no JSON version.
- *
- * @param rawPathname - `location.pathname` from the current page, with
- *   or without a trailing slash.
+ * @param rawPathname - `location.pathname` of the page, with or without a trailing slash.
  * @returns The JSON alternate path, or `null` if the page has none.
+ * @see {@link getMarkdownUrl}
  */
 export function getJsonUrl(rawPathname: string): string | null {
-  // Step 3.1: normalize, then reject an already-rendered alternate.
   const pathname = stripTrailingSlash(rawPathname);
-  if (pathname.startsWith(DATA_PATH_PREFIX)) {
+  if (isAlternate(pathname)) {
     return null;
   }
 
-  // Step 3.2: any supported section's JSON alternate is always
-  // rewritten under /tutorials/data, with no direct-serve case.
   if (!isSupportedSection(pathname)) {
     return null;
   }
-  return toDataPath(pathname, "json");
+  return `/tutorials/data${pathname}.json`;
 }
