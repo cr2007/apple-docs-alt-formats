@@ -1,21 +1,51 @@
 # Apple Docs Alt Formats
 
-A small browser extension for [Apple Developer
-Documentation](https://developer.apple.com/documentation). It adds
-buttons above the page heading that give you the page as Markdown or
-JSON.
-
-Apple publishes these alternates, but the page does not link to them.
-Apple publishes no Markdown for tutorial articles and tutorial
-overviews. On those pages, the extension builds the Markdown from the
-page's JSON.
+Give your AI agent the Markdown or JSON of any [Apple Developer
+Documentation](https://developer.apple.com/documentation) page,
+instead of the web page.
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/demo-dark.png">
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/demo-light.png">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.gif">
-  <img src="docs/images/demo-light.gif" width="830" alt="On a SwiftUI article, the Markdown button's menu copies Apple's Markdown file, and the page changes into that text. On a tutorial article, Copy as Markdown shows a tooltip that Apple publishes no Markdown for the page, then copies Markdown built from the JSON.">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/demo.png">
+  <img src="docs/images/demo.gif" width="830" alt="Promo: an Apple docs page costs 91,787 tokens after JavaScript runs, and its .md file costs 2,108. The extension adds Markdown and JSON buttons, so you can copy the .md link for your AI agent.">
 </picture>
+
+## Why
+
+Apple's documentation site is a web app. When an AI agent fetches a
+page URL, it gets an HTML shell with no article text. When a browser
+renders the page, the HTML holds the article inside navigation and
+markup. For
+[Declaring a custom view](https://developer.apple.com/documentation/swiftui/declaring-a-custom-view)
+(measured on 2026-12-05 with the o200k tokenizer):
+
+| What the agent gets | Tokens | Article text |
+|---|---|---|
+| The page URL, raw HTML | 7,962 | none |
+| The page after JavaScript runs | 91,787 | yes, inside the markup |
+| The `.md` file | 2,108 | all of it |
+| The `.json` file | 8,172 | all of it, structured |
+
+Apple serves each page as Markdown and as DocC JSON, but the page has
+no visible link to them, and the JSON URL is not the page URL plus
+`.json`:
+
+- Markdown: `developer.apple.com/documentation/swiftui/view.md`
+- JSON: `developer.apple.com/tutorials/data/documentation/swiftui/view.json`
+
+This extension adds a button for each, so you can open, copy, or
+right-click and copy the link to give to an agent.
+
+For tutorial articles and tutorial overviews, Apple publishes no
+Markdown at all (swift-docc does not write it for them). On those
+pages, the extension builds the Markdown in your browser from the
+page's JSON. The first line of the text says that the extension
+made it.
+
+## Use it with an AI agent
+
+Right-click **Markdown** and choose **Copy link address**. Paste the
+`.md` link into your AI coding agent and ask your question. The agent
+fetches clean Markdown instead of the web page.
 
 ## What it does
 
