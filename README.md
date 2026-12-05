@@ -177,7 +177,8 @@ collection. The popup is display-only.
 ## Releasing
 
 Pushing a version tag (`vX.Y.Z`, matching `package.json`) runs the
-full test suite for every browser target. It then publishes to the
-Chrome Web Store, Microsoft Edge Add-ons, and Firefox Add-ons in
-parallel. A manual approval step gates the publish. See `AGENTS.md`
-for the exact release process and the secrets it needs.
+full test suite. It then makes a GitHub release with the Chrome and
+Firefox zips and a Safari Xcode project. A store job (Chrome Web Store,
+Microsoft Edge Add-ons, Firefox Add-ons) runs only when its repository
+variable is set. See `AGENTS.md` for the exact release process and the
+secrets it needs.
