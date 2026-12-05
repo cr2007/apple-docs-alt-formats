@@ -1,31 +1,38 @@
 # Apple Docs Alt Formats
 
 A small browser extension for [Apple Developer
-Documentation](https://developer.apple.com/documentation). It adds two
-buttons above the page heading, **Markdown** and **JSON**, that link
-directly to that page's machine-readable alternate format.
+Documentation](https://developer.apple.com/documentation). It adds
+buttons above the page heading that give you the page as Markdown or
+JSON.
 
-Apple already publishes these alternates for every documentation,
-tutorial, and design page. There is no link to them on the page. This
-extension adds one.
+Apple publishes these alternates, but the page does not link to them.
+Apple publishes no Markdown for tutorial articles and tutorial
+overviews. On those pages, the extension builds the Markdown from the
+page's JSON.
 
-## What it looks like
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/demo-dark.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/demo-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.gif">
+  <img src="docs/images/demo-light.gif" width="830" alt="On a SwiftUI article, the Markdown button's menu copies Apple's Markdown file, and the page changes into that text. On a tutorial article, Copy as Markdown shows a tooltip that Apple publishes no Markdown for the page, then copies Markdown built from the JSON.">
+</picture>
 
-Open any page under `/documentation`, `/tutorials`, or `/design`. Above
-the heading, next to the breadcrumb, you get two small buttons that
-match Apple's own page styling, in both light and dark mode:
+## What it does
 
-- **Markdown** opens the page's `.md` alternate in a new tab.
+Open a page under `/documentation`, `/tutorials`, or `/design`. The
+buttons appear above the heading, next to the breadcrumb, in the
+page's own style, in light and dark mode:
+
+- **Markdown** opens the page's `.md` file in a new tab. Its arrow
+  opens a menu: **Open Markdown**, or **Copy as Markdown** to copy
+  Apple's file.
+- **Copy as Markdown** appears when Apple has JSON but no Markdown for
+  the page. It copies Markdown that the extension builds from the
+  JSON. The first line of the text says so.
 - **JSON** opens the page's raw `.json` data in a new tab.
 
-Both are real links. Right-click either one for the normal browser
-context menu: copy link, open in new tab, and more. A button appears
-only if that alternate exists for the page.
-
-<p align="center">
-  <img src="docs/images/buttons-light.png" alt="Markdown and JSON buttons above a documentation page heading, light mode" width="46%">
-  <img src="docs/images/buttons-dark.png" alt="Markdown and JSON buttons above a documentation page heading, dark mode" width="46%">
-</p>
+The buttons that open a page are real links, so right-click gives the
+normal browser menu. A button appears only if its file exists.
 
 Click the extension's own toolbar icon for a small popup showing its
 name, version, build info, and a link to this repo.
@@ -128,7 +135,10 @@ content script that:
 2. Checks each one exists before showing its button. A button never
    links to a broken page.
 3. Inserts the button row into the page, above the heading.
-4. Re-runs all of this when the single-page app loads a new page. No
+4. On a click on **Copy as Markdown**, gets the Markdown file, or
+   builds Markdown from the JSON when there is no file
+   (`src/docc-markdown.ts`), and writes it to the clipboard.
+5. Re-runs all of this when the single-page app loads a new page. No
    full reload needed.
 
 No options page, no background script, no stored settings, no data
