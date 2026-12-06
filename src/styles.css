@@ -227,7 +227,7 @@
 
   .adde-menu-item:is(:hover, :focus-visible) {
     background-color: #2c2c2e;
-    color: #2997ff;
+    color: #f5f5f7;
   }
 
   .adde-status {
@@ -242,8 +242,8 @@
 
   .adde-button:hover,
   .adde-button:focus-visible {
-    color: #2997ff;
+    color: #f5f5f7;
     border-color: #2997ff;
-    background-color: #1d1d1f;
+    background-color: #2c2c2e;
   }
 }
