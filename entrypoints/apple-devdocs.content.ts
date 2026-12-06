@@ -1,6 +1,6 @@
 import { getJsonUrl, getMarkdownUrl } from "../src/url-transform";
 import { urlExists } from "../src/existence-check";
-import { buildButtonRow, isButtonRowMounted, mountButtonRow, removeButtonRow } from "../src/inject";
+import { buildButtonRow, findAnchor, isButtonRowMounted, mountButtonRow, removeButtonRow } from "../src/inject";
 import "../src/styles.css";
 
 /**
@@ -11,7 +11,7 @@ import "../src/styles.css";
  */
 export default defineContentScript({
   matches: [
-    "https://developer.apple.com/documentation/*",
+    "https://developer.apple.com/documentation*",
     "https://developer.apple.com/tutorials/*",
     "https://developer.apple.com/design/*",
   ],
@@ -52,7 +52,7 @@ export default defineContentScript({
         return;
       }
 
-      if ((markdownOk || jsonOk) && !isButtonRowMounted(document)) {
+      if ((markdownOk || jsonOk) && findAnchor(document) && !isButtonRowMounted(document)) {
         observer.disconnect();
         mountButtonRow(
           document,
