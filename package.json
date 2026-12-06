@@ -6,7 +6,7 @@
     "email": "github@csk.fyi"
   },
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "packageManager": "bun@1.4.5",
   "scripts": {

@@ -18,6 +18,19 @@ times fewer).
 The extension reads only developer.apple.com. It collects no data.
 It is not affiliated with Apple.
 
+## Changes in 0.2.0
+
+- Each icon is now centered on the capital letters of its label, in
+  Chrome, Firefox and Safari.
+- In dark mode, button text stays light on hover, so it is easier to
+  read.
+- The popup has a link icon, a clear focus ring, and a hover color that
+  meets WCAG contrast in dark mode.
+- On narrow screens, the button row wraps and the tooltip stays on the
+  screen.
+- The buttons now also show after you open a page from the
+  documentation home page.
+
 ## Install
 
 This release is not on a browser store. Download the zip for your
