@@ -12,7 +12,9 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
+  box-sizing: border-box;
+  min-block-size: 29px;
+  padding: 0 10px;
   border-radius: 6px;
   border: 1px solid #d2d2d7;
   background-color: #fbfbfd;
@@ -21,6 +23,7 @@
   font-weight: 590;
   font-family: inherit;
   line-height: 1.4;
+  white-space: nowrap;
   text-decoration: none;
   margin: 0;
   cursor: pointer;
@@ -62,7 +65,7 @@
   border-inline-end: 1.5px solid currentColor;
   border-block-end: 1.5px solid currentColor;
   rotate: 45deg;
-  translate: 0 -1.5px;
+  translate: 0 -2.25px;
 }
 
 .adde-split > .adde-button:is(:hover, :focus-visible),
@@ -105,8 +108,9 @@
   gap: 8px;
   box-sizing: border-box;
   inline-size: 100%;
+  min-block-size: 29px;
   margin: 0;
-  padding: 6px 10px;
+  padding: 0 10px;
   border: 0;
   border-radius: 5px;
   background: none;
@@ -127,6 +131,11 @@
   flex: none;
 }
 
+.adde-label,
+.adde-icon-json {
+  text-box: trim-both cap alphabetic;
+}
+
 .adde-icon-markdown {
   inline-size: 1.27em;
   block-size: 0.78em;
@@ -142,11 +151,14 @@
   stroke-width: 1.5;
 }
 
+.adde-icon-json {
+  translate: 0 -0.065em;
+}
+
 .adde-icon-json::before {
   content: "{\2009}";
   font-size: 1.05em;
   font-weight: 700;
-  line-height: 1;
 }
 
 .adde-tip-anchor {

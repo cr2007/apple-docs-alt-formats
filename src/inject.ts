@@ -91,7 +91,7 @@ function buildMarkdownSplit(url: string, source: () => Promise<string>, status: 
   const open = buildLink(url, "Open Markdown", "adde-menu-item", "markdown");
   const copy = element("button", "adde-menu-item");
   copy.type = "button";
-  copy.append(icon("copy"), "Copy as Markdown");
+  copy.append(icon("copy"), labelText("Copy as Markdown"));
   open.addEventListener("click", () => menu.hidePopover());
   copy.addEventListener("click", () => {
     void copyMarkdown(source, status);
@@ -116,7 +116,7 @@ function buildCopyButton(source: () => Promise<string>, status: HTMLElement): HT
   const wrapper = element("span", "adde-tip-anchor");
   const button = element("button", BUTTON_CLASS);
   button.type = "button";
-  button.append(icon("copy"), "Copy as Markdown");
+  button.append(icon("copy"), labelText("Copy as Markdown"));
   button.setAttribute("aria-describedby", TIP_ID);
   button.addEventListener("click", () => void copyMarkdown(source, status));
 
@@ -203,7 +203,7 @@ function buildLink(url: string, label: string, className: string, iconName: Icon
   link.href = url;
   link.target = "_blank";
   link.rel = "noopener";
-  link.append(icon(iconName), label);
+  link.append(icon(iconName), labelText(label));
   return link;
 }
 
@@ -241,6 +241,15 @@ function icon(name: IconName): Element {
   }
   return svg;
 }
+
+/**
+ * Builds the visible text of a button, link or menu item.
+ *
+ * @param text - The text, which is also the accessible name.
+ * @returns A `<span class="adde-label">` with the text.
+ * @see docs/adr/0005-center-icons-on-the-cap-height.md
+ */
+const labelText = (text: string): HTMLSpanElement => Object.assign(element("span", "adde-label"), { textContent: text });
 
 /**
  * Creates an element with a class name.
