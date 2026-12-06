@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import {
   buildButtonRow,
@@ -141,12 +141,16 @@ describe("copy", () => {
     }) as typeof fetch;
   });
 
-  test("the Markdown menu copies Apple's file as it is", async () => {
+  test("the Markdown menu copies Apple's file as it is, then closes", async () => {
+    const hidePopover = mock(() => {});
+    Object.assign(HTMLElement.prototype, { hidePopover });
     const row = buildButtonRow({ markdownUrl: "/a.md", jsonUrl: "/a.json" });
     row.querySelector<HTMLButtonElement>(".adde-menu button")!.click();
     await settle();
+    delete (HTMLElement.prototype as Partial<HTMLElement>).hidePopover;
     expect(written).toEqual(["# Apple file"]);
     expect(row.querySelector('[role="status"]')?.textContent).toBe("Copied");
+    expect(hidePopover).toHaveBeenCalledTimes(1);
   });
 
   test("the copy button copies Markdown built from the JSON and names the source", async () => {
