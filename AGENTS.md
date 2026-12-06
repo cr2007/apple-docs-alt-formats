@@ -58,7 +58,21 @@ bun run golden:markdown   # generated Markdown against Apple's .md
 
 bun run verify   # build, then load the real extension in real
                  # Chromium and check it against live Apple pages
+
+bun run check:ui   # after a build: icon alignment, contrast, focus
+                   # ring and row width in Chromium, Firefox and WebKit
 ```
+
+`bun run check:ui` runs the built content script on live Apple pages
+and opens the built popup. It measures the vertical offset between
+each icon and the cap height of its label from screenshots (limit
+0.5 CSS px, ADR-0005), and the WCAG contrast of each link state. The
+screenshots go to `.output/ui-check/`; the `*-measure.png` files mark
+each icon center in pink and each cap center in blue. Give an engine
+name (`chromium`, `firefox`, `webkit`) to run only that engine. It
+needs the Playwright Firefox and WebKit builds
+(`bunx --bun playwright install firefox webkit`). Run it after a change
+to `src/styles.css`, the popup, or the button markup.
 
 `bun run verify` is the closest thing this project has to an
 integration test: it launches headless Chromium with the built
@@ -164,6 +178,8 @@ scripts/
   verify.mjs           Live-site verification (see `bun run verify` above).
   golden-markdown.ts   Compares Markdown built from JSON with
                         Apple's own .md (`bun run golden:markdown`).
+  ui-check.ts          Measures icon alignment and contrast in three
+                        engines (`bun run check:ui`).
   generate-icons.mjs   Renders assets/icon.svg to every PNG size the
                         manifest needs.
 docs/adr/
