@@ -50,6 +50,8 @@ bun test          # unit tests (test/*.test.ts)
 bun run compile   # tsc --noEmit, strict type check
 bun run lint:comments   # comment ratchet, see docs/adr/0001
                         # (--list: each comment with file:line)
+                        # It reads `git ls-files`: run `git add -N`
+                        # on a new file first, or CI finds what it missed.
 bun run audit:deps      # bun audit, with the ignored advisories from
                         # docs/adr/0003
 
@@ -228,9 +230,11 @@ workflow; it must report no findings.
 
 ## Releasing a new version
 
-1. Bump `"version"` in `package.json`.
-2. Commit that change.
-3. Tag the commit `vX.Y.Z`, matching `package.json` exactly, and push
+1. After a change to `src/styles.css`, the popup or the button markup,
+   run `bun run build` and `bun run check:ui`.
+2. Bump `"version"` in `package.json`.
+3. Commit that change.
+4. Tag the commit `vX.Y.Z`, matching `package.json` exactly, and push
    the tag: `git push origin vX.Y.Z`.
 
 Pushing a version tag runs `.github/workflows/release.yml`. Its jobs:
@@ -285,13 +289,15 @@ for how to get each credential.
 A plain git hook (`.githooks/pre-push`, no framework, wired up
 automatically by `bun install` via the `postinstall` script) refuses to
 push a version tag that does not match `package.json`, as an earlier,
-local version of the same check that `verify` runs.
+local version of the same check that `verify` runs. It reads
+`package.json` from the tagged commit, not from the working tree.
 
 **Known limitation:** the live check in `verify` uses real Chromium,
 which covers Chrome and, since Edge is Chromium-based and reuses the
 same build, gives strong (not literal) confidence for Edge too. Firefox
 only gets a build check, not a live browser check: Playwright cannot
 load an unpacked Firefox extension the way it loads a Chromium one.
+`bun run check:ui` runs the built content script in Firefox and WebKit, but only for layout, alignment and contrast.
 The Safari Xcode project is generated but never built or run in CI;
 see [issue #1](https://github.com/cr2007/apple-docs-alt-formats/issues/1)
 for turning that into a real signed app.
