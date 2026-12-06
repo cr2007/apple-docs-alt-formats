@@ -147,7 +147,7 @@ function buildCopyButton(source: () => Promise<string>, status: HTMLElement): HT
 function placeMenu(menu: HTMLElement, group: HTMLElement): void {
   if (!menu.matches(":popover-open") || CSS.supports("position-area", "block-end")) return;
   const box = group.getBoundingClientRect();
-  Object.assign(menu.style, { position: "fixed", inset: "auto", margin: "0", top: `${box.bottom + 4}px`, left: `${box.left}px` });
+  Object.assign(menu.style, { position: "absolute", inset: "auto", margin: "0", top: `${box.bottom + scrollY + 4}px`, left: `${box.left + scrollX}px` });
 }
 
 let statusTimer: ReturnType<typeof setTimeout> | undefined;
