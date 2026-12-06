@@ -59,7 +59,9 @@ dl {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 7px 10px;
+  box-sizing: border-box;
+  min-block-size: 32px;
+  padding: 0 10px;
   border-radius: 6px;
   border: 1px solid #d2d2d7;
   background-color: #fbfbfd;
@@ -70,23 +72,62 @@ dl {
   transition:
     color 120ms ease,
     border-color 120ms ease,
-    background-color 120ms ease;
+    background-color 120ms ease,
+    scale 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.action-link:focus-visible {
+  outline: 2px solid #0071e3;
+  outline-offset: 2px;
+}
+
+.action-link:active {
+  scale: 0.98;
 }
 
 .action-link + .action-link {
   margin-top: 8px;
 }
 
+.action-link__label {
+  text-box: trim-both cap alphabetic;
+}
+
 .action-link__icon {
   flex-shrink: 0;
+}
+
+.action-link__icon--github {
   color: #000;
+}
+
+.action-link__icon--external {
+  transition: translate 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .action-link:hover .action-link__icon--external {
+    translate: 1px -1px;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .action-link:hover,
 .action-link:focus-visible {
   color: #06c;
-  border-color: #06c;
   background-color: #f5f5f7;
+}
+
+.action-link:hover {
+  border-color: #06c;
 }
 
 .action-link--primary {
@@ -127,15 +168,22 @@ dl {
     color: #f5f5f7;
   }
 
-  .action-link__icon {
+  .action-link__icon--github {
     color: #fff;
+  }
+
+  .action-link:focus-visible {
+    outline-color: #2997ff;
   }
 
   .action-link:hover,
   .action-link:focus-visible {
-    color: #2997ff;
+    color: #f5f5f7;
+    background-color: #2c2c2e;
+  }
+
+  .action-link:hover {
     border-color: #2997ff;
-    background-color: #1d1d1f;
   }
 
   .action-link--primary {
@@ -146,8 +194,13 @@ dl {
 
   .action-link--primary:hover,
   .action-link--primary:focus-visible {
-    border-color: #2997ff;
-    background-color: #2997ff;
+    border-color: #06c;
+    background-color: #06c;
     color: #fff;
   }
+}
+
+.action-link--primary:active {
+  border-color: #0058b0;
+  background-color: #0058b0;
 }
