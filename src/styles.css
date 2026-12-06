@@ -1,5 +1,6 @@
 .adde-button-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin: 0 0 12px;
@@ -158,8 +159,9 @@
   inset-block-start: calc(100% + 6px);
   inset-inline-start: 0;
   z-index: 10;
+  box-sizing: border-box;
   inline-size: max-content;
-  max-inline-size: 300px;
+  max-inline-size: min(300px, 100vw - 64px);
   padding: 6px 9px;
   border: 1px solid #d2d2d7;
   border-radius: 6px;
