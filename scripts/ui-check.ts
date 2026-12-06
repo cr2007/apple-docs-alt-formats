@@ -111,8 +111,8 @@ const reportText = (label: string, text: string, background: string): void => {
 
 /**
  * Measures the vertical offset between each icon and the first capital letter of its label.
- * Writes the screenshot to `file`, four times larger, with a pink line at each icon center and a blue line at each cap center.
  *
+ * @param file - Gets the screenshot, four times larger, with a pink line at each icon center and a blue line at each cap center.
  * @returns The offset in CSS px for each pair, positive when the icon sits lower. `null` when the pair is not on the page.
  */
 async function measure(page: Page, helper: Page, pairs: Pair[], dpr: number, file?: string): Promise<(number | null)[]> {
